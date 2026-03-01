@@ -1,7 +1,9 @@
 import { useEffect, type ComponentType } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import type { Slideshow } from '@lumio/shared';
 import { useSlideEngine } from './useSlideEngine';
 import { SlideRenderer } from './SlideRenderer';
+import { SlideTransition } from './transitions';
 
 interface SlideEngineProps {
   slideshow: Slideshow;
@@ -46,11 +48,19 @@ export function SlideEngine({
         color: '#fff',
       }}
     >
-      <SlideRenderer
-        slide={engine.currentSlide}
-        currentStep={engine.currentStep}
-        animationResolver={animationResolver}
-      />
+      <AnimatePresence mode="wait">
+        <SlideTransition
+          key={engine.currentSlide.id}
+          slideId={engine.currentSlide.id}
+          transition={engine.currentSlide.transition}
+        >
+          <SlideRenderer
+            slide={engine.currentSlide}
+            currentStep={engine.currentStep}
+            animationResolver={animationResolver}
+          />
+        </SlideTransition>
+      </AnimatePresence>
 
       {showControls && (
         <div
@@ -61,6 +71,7 @@ export function SlideEngine({
             fontSize: 14,
             color: 'rgba(255,255,255,0.6)',
             fontFamily: 'monospace',
+            zIndex: 10,
           }}
         >
           {engine.currentSlideIndex + 1} / {engine.totalSlides}
