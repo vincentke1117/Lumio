@@ -1,0 +1,131 @@
+import { vi } from 'vitest';
+
+// ─── Mock @prisma/client ───────────────────────────────────────────────────
+const mockUsers = new Map<string, any>();
+const mockSlideshows = new Map<string, any>();
+const mockJobs = new Map<string, any>();
+const mockShareLinks = new Map<string, any>();
+
+vi.mock('@prisma/client', () => {
+  const PrismaClient = vi.fn(() => ({
+    user: {
+      create: vi.fn(({ data }: any) => {
+        const user = { id: `user-${Date.now()}`, name: null, avatar: null, ...data, createdAt: new Date(), updatedAt: new Date() };
+        if (data.email) mockUsers.set(data.email, user);
+        if (data.phone) mockUsers.set(data.phone, user);
+        return user;
+      }),
+      findFirst: vi.fn(({ where }: any) => {
+        if (where.email) return mockUsers.get(where.email) ?? null;
+        if (where.phone) return mockUsers.get(where.phone) ?? null;
+        return null;
+      }),
+      findMany: vi.fn(() => []),
+      findUnique: vi.fn(({ where }: any) => mockUsers.get(where.id) ?? null),
+    },
+    slideshow: {
+      create: vi.fn(({ data }: any) => {
+        const ss = { id: `ss-${Date.now()}`, ...data, createdAt: new Date(), updatedAt: new Date() };
+        mockSlideshows.set(ss.id, ss);
+        return ss;
+      }),
+      findMany: vi.fn(({ where }: any) => Array.from(mockSlideshows.values()).filter(s => s.userId === where?.userId)),
+      findUnique: vi.fn(({ where }: any) => mockSlideshows.get(where.id) ?? null),
+      update: vi.fn(({ where, data }: any) => {
+        const ss = { ...mockSlideshows.get(where.id), ...data, updatedAt: new Date() };
+        mockSlideshows.set(where.id, ss);
+        return ss;
+      }),
+      delete: vi.fn(({ where }: any) => {
+        const ss = mockSlideshows.get(where.id);
+        mockSlideshows.delete(where.id);
+        return ss;
+      }),
+    },
+    generateJob: {
+      create: vi.fn(({ data }: any) => {
+        const job = { id: `job-${Date.now()}`, ...data, result: null, error: null, createdAt: new Date(), updatedAt: new Date() };
+        mockJobs.set(job.id, job);
+        return job;
+      }),
+      findUnique: vi.fn(({ where }: any) => mockJobs.get(where.id) ?? null),
+      update: vi.fn(({ where, data }: any) => {
+        const job = { ...mockJobs.get(where.id), ...data, updatedAt: new Date() };
+        mockJobs.set(where.id, job);
+        return job;
+      }),
+    },
+    shareLink: {
+      create: vi.fn(({ data }: any) => {
+        const link = { id: `link-${Date.now()}`, ...data, createdAt: new Date() };
+        mockShareLinks.set(link.shortId, link);
+        return link;
+      }),
+      findUnique: vi.fn(({ where, include }: any) => {
+        const link = mockShareLinks.get(where.shortId) ?? null;
+        if (link && include?.slideshow) return { ...link, slideshow: mockSlideshows.get(link.slideshowId) };
+        return link;
+      }),
+    },
+    $disconnect: vi.fn(),
+  }));
+  return { PrismaClient };
+});
+
+// ─── Mock bcrypt ───────────────────────────────────────────────────────────
+vi.mock('bcrypt', () => {
+  const hash = vi.fn((pwd: string) => Promise.resolve(`hashed:${pwd}`));
+  const compare = vi.fn((pwd: string, hash: string) => Promise.resolve(hash === `hashed:${pwd}`));
+  return { default: { hash, compare }, hash, compare };
+});
+
+// ─── Mock bullmq ───────────────────────────────────────────────────────────
+vi.mock('bullmq', () => ({
+  Queue: vi.fn(() => ({
+    add: vi.fn(() => Promise.resolve({ id: 'bull-job-1' })),
+    close: vi.fn(),
+  })),
+  Worker: vi.fn(() => ({ close: vi.fn() })),
+}));
+
+// ─── Mock ioredis ──────────────────────────────────────────────────────────
+vi.mock('ioredis', () => ({
+  default: vi.fn(() => ({ on: vi.fn(), quit: vi.fn() })),
+}));
+
+// ─── Mock @anthropic-ai/sdk ────────────────────────────────────────────────
+vi.mock('@anthropic-ai/sdk', () => ({
+  default: vi.fn(() => ({
+    messages: {
+      create: vi.fn(() => Promise.resolve({
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            id: 'gen-1',
+            meta: { title: 'Test', subject: 'physics', grade: 'senior_1', theme: 'default', createdAt: '', updatedAt: '' },
+            slides: [{
+              id: 's1', layout: 'full',
+              elements: [{ id: 'e1', type: 'heading', content: 'Test', style: {} }],
+              steps: [0], transition: 'fade',
+            }],
+            version: 1,
+          }),
+        }],
+      })),
+    },
+  })),
+}));
+
+// ─── Mock @lumio/animations ────────────────────────────────────────────────
+vi.mock('@lumio/animations', () => ({
+  defaultRegistry: {
+    getCatalog: vi.fn(() => [
+      { name: 'SimpleHarmonic', subject: 'physics', renderer: 'svg', keywords: ['简谐运动'], description: '简谐运动' },
+    ]),
+  },
+}));
+
+// ─── Mock nanoid ───────────────────────────────────────────────────────────
+vi.mock('nanoid', () => ({
+  nanoid: vi.fn(() => 'abc12345'),
+}));
