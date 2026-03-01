@@ -7,6 +7,7 @@ import { slideshowRoutes } from './routes/slideshows.js';
 import { generateRoutes } from './routes/generate.js';
 import { uploadRoutes } from './routes/upload.js';
 import { shareRoutes } from './routes/share.js';
+import exportRoutes from './routes/export.js';
 
 export async function buildApp() {
   const app = Fastify({ logger: false });
@@ -20,6 +21,7 @@ export async function buildApp() {
   await app.register(generateRoutes);
   await app.register(uploadRoutes);
   await app.register(shareRoutes);
+  await app.register(exportRoutes);
 
   app.get('/health', async () => ({ status: 'ok' }));
 
