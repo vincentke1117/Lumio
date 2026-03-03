@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ['@lumio/shared', '@lumio/slide-engine', '@lumio/animations'],
+  transpilePackages: ['@lumio/shared', '@lumio/animations'],
 };
 
 module.exports = nextConfig;
