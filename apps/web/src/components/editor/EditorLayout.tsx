@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useEditorStore } from '@/stores/slideshowStore';
 import { slideshowsApi } from '@/lib/api';
 import { SlideList } from './SlideList';
-import { SlideCanvas } from './SlideCanvas';
+import { RevealPreview } from './RevealPreview';
 import { PropertyPanel } from './PropertyPanel';
 import { SpeakerNotes } from './SpeakerNotes';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useStore } from 'zustand';
 
 export function EditorLayout() {
-  const { slideshow, isDirty, markClean } = useEditorStore();
+  const { slideshow, isDirty, markClean, currentSlideIndex, setCurrentSlide } = useEditorStore();
   const { undo, redo, pastStates, futureStates } = useStore(useEditorStore.temporal);
   const autoSaveTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -97,7 +97,11 @@ export function EditorLayout() {
         {/* Center: Canvas */}
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="flex-1 overflow-hidden p-6">
-            <SlideCanvas />
+            <RevealPreview
+              slideshow={slideshow}
+              currentSlideIndex={currentSlideIndex}
+              onSlideClick={setCurrentSlide}
+            />
           </div>
           {/* Speaker notes */}
           <div className="h-32 border-t bg-white shrink-0">
