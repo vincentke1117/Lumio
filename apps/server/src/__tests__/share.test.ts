@@ -8,7 +8,7 @@ describe('Share routes', () => {
 
   beforeAll(async () => {
     app = await buildApp();
-    token = app.jwt.sign({ userId: 'user-share-1' });
+    token = "dev-token";
   });
   afterAll(async () => { await app.close(); });
 

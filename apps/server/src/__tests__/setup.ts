@@ -72,12 +72,41 @@ vi.mock('@prisma/client', () => {
   return { PrismaClient };
 });
 
-// ─── Mock bcrypt ───────────────────────────────────────────────────────────
-vi.mock('bcrypt', () => {
-  const hash = vi.fn((pwd: string) => Promise.resolve(`hashed:${pwd}`));
-  const compare = vi.fn((pwd: string, hash: string) => Promise.resolve(hash === `hashed:${pwd}`));
-  return { default: { hash, compare }, hash, compare };
-});
+// ─── Mock @supabase/supabase-js ────────────────────────────────────────────
+const mockRegisteredUsers = new Map<string, string>(); // email → password
+
+const mockSupabase = {
+  auth: {
+    admin: {
+      createUser: vi.fn(({ email, password, user_metadata }: any) => {
+        mockRegisteredUsers.set(email, password);
+        return Promise.resolve({ data: { user: { id: `uid-${Date.now()}`, email, user_metadata } }, error: null });
+      }),
+    },
+    signInWithPassword: vi.fn(({ email, password }: any) => {
+      if (!mockRegisteredUsers.has(email)) {
+        return Promise.resolve({ data: { session: null, user: null }, error: { message: 'Invalid credentials' } });
+      }
+      return Promise.resolve({
+        data: {
+          session: { access_token: 'mock-access-token' },
+          user: { id: 'mock-user-id', email },
+        },
+        error: null,
+      });
+    }),
+  },
+  storage: {
+    from: vi.fn(() => ({
+      upload: vi.fn(() => Promise.resolve({ error: null })),
+      getPublicUrl: vi.fn((path: string) => ({ data: { publicUrl: `https://storage.example.com/${path}` } })),
+    })),
+  },
+};
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: vi.fn(() => mockSupabase),
+}));
 
 // ─── Mock bullmq ───────────────────────────────────────────────────────────
 vi.mock('bullmq', () => ({

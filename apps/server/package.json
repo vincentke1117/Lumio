@@ -17,12 +17,12 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.78",
     "@fastify/cors": "^10",
-    "@fastify/jwt": "^9",
     "@fastify/multipart": "^9",
     "@lumio/animations": "workspace:*",
     "@lumio/shared": "workspace:*",
     "@prisma/client": "^6",
-    "bcrypt": "^5",
+    "@supabase/supabase-js": "^2",
+    "jose": "^5",
     "bullmq": "^5",
     "fastify": "^5",
     "fastify-plugin": "^4",
@@ -31,7 +31,6 @@
     "zod": "^3.23"
   },
   "devDependencies": {
-    "@types/bcrypt": "^5",
     "@types/node": "^22",
     "prisma": "^6",
     "tsx": "^4",

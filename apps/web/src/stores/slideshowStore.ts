@@ -3,16 +3,16 @@
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import { produce } from 'immer';
-import type { SlideshowDocument, Slide, SlideElement } from '@lumio/shared';
+import type { Slideshow, Slide, SlideElement } from '@lumio/shared';
 
 type EditorState = {
-  slideshow: SlideshowDocument | null;
+  slideshow: Slideshow | null;
   currentSlideIndex: number;
   selectedElementId: string | null;
   isDirty: boolean;
 
   // Actions
-  setSlideshow: (s: SlideshowDocument) => void;
+  setSlideshow: (s: Slideshow) => void;
   setCurrentSlide: (index: number) => void;
   setSelectedElement: (id: string | null) => void;
 

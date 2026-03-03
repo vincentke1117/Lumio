@@ -38,7 +38,7 @@ export function SlideList() {
       </div>
 
       <div className="flex-1 overflow-y-auto py-2 space-y-1">
-        {slideshow.slides.map((slide, index) => (
+        {slideshow.slides.map((slide: Slide, index: number) => (
           <div
             key={slide.id}
             className={`group relative mx-2 rounded-md cursor-pointer border-2 transition-colors ${

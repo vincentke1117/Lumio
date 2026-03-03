@@ -40,7 +40,7 @@ export function AnimationPortals() {
         }
 
         return createPortal(
-          <AnimationComponent key={id} {...params} />,
+          <AnimationComponent key={id} params={params} />,
           container,
           id
         );

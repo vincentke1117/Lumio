@@ -9,7 +9,8 @@ export async function uploadRoutes(app: FastifyInstance) {
       const data = await (request as any).file();
       if (!data) return reply.status(400).send({ error: 'No file provided' });
 
-      const url = await saveFile(data.filename, data.file);
+      const userId = request.user.userId;
+      const url = await saveFile(data.filename, data.file, userId);
       return { url };
     } catch (err: any) {
       throw err;

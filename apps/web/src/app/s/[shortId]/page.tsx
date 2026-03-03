@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { PresentationView } from '@/components/PresentationView';
-import type { SlideshowDocument } from '@lumio/shared';
+import { PresentationView } from '@/components/presentation/PresentationView';
+import type { Slideshow } from '@lumio/shared';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
-async function getSharedSlideshow(shortId: string): Promise<SlideshowDocument | null> {
+async function getSharedSlideshow(shortId: string): Promise<Slideshow | null> {
   try {
     const res = await fetch(`${API_BASE}/api/share/${shortId}`, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     const data = await res.json();
-    return data.slideshow as SlideshowDocument;
+    return data.slideshow as Slideshow;
   } catch {
     return null;
   }

@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { useAuthStore } from '@/stores/authStore';
 import { slideshowsApi } from '@/lib/api';
 import { SlideshowCard } from '@/components/SlideshowCard';
 import { Button } from '@/components/ui/button';
@@ -17,38 +16,34 @@ type SlideshowSummary = {
 };
 
 export default function DashboardPage() {
-  const token = useAuthStore((s) => s.token);
   const [slideshows, setSlideshows] = useState<SlideshowSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [shareMessage, setShareMessage] = useState('');
 
   const load = useCallback(async () => {
-    if (!token) return;
     try {
-      const data = await slideshowsApi.list(token);
+      const data = await slideshowsApi.list();
       setSlideshows(data);
     } catch {
       // ignore
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const handleDelete = async (id: string) => {
-    if (!token) return;
     if (!confirm('确认删除这个课件？')) return;
-    await slideshowsApi.delete(id, token);
+    await slideshowsApi.delete(id);
     setSlideshows((prev) => prev.filter((s) => s.id !== id));
   };
 
   const handleShare = async (id: string) => {
-    if (!token) return;
     try {
-      const { url } = await slideshowsApi.share(id, token);
+      const { url } = await slideshowsApi.share(id);
       await navigator.clipboard.writeText(url);
       setShareMessage('分享链接已复制到剪贴板！');
       setTimeout(() => setShareMessage(''), 3000);

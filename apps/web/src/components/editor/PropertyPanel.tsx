@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { SlideElement } from '@lumio/shared';
 
 const TRANSITIONS = ['fade', 'slide-left', 'slide-right', 'zoom', 'none'] as const;
 const LAYOUTS = ['full', 'two-column', 'title-content', 'blank'] as const;
@@ -16,7 +17,7 @@ export function PropertyPanel() {
   if (!slideshow) return null;
 
   const slide = slideshow.slides[currentSlideIndex];
-  const selectedElement = slide?.elements.find((e) => e.id === selectedElementId);
+  const selectedElement = slide?.elements.find((e: SlideElement) => e.id === selectedElementId);
 
   return (
     <div className="p-4">

@@ -7,23 +7,9 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id            String        @id @default(uuid())
-  email         String?       @unique
-  phone         String?       @unique
-  passwordHash  String
-  name          String?
-  avatar        String?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
-  slideshows    Slideshow[]
-  generateJobs  GenerateJob[]
-}
-
 model Slideshow {
   id         String      @id @default(uuid())
   userId     String
-  user       User        @relation(fields: [userId], references: [id])
   title      String
   subject    String
   grade      String
@@ -47,7 +33,6 @@ model ShareLink {
 model GenerateJob {
   id        String   @id @default(uuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id])
   topic     String
   subject   String
   grade     String

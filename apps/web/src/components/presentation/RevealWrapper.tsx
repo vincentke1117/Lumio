@@ -2,17 +2,20 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import Reveal, { type Config as RevealConfig } from 'reveal.js';
+import Reveal from 'reveal.js';
+import type { Options as RevealConfig } from 'reveal.js';
 import { defaultRevealConfig } from '@/lib/reveal-config';
 
 // Import reveal.js styles
 import 'reveal.js/dist/reveal.css';
 import 'reveal.js/dist/theme/black.css';
 
+type RevealApi = InstanceType<typeof Reveal>;
+
 interface RevealWrapperProps {
   children: ReactNode;
   config?: Partial<RevealConfig>;
-  onReady?: (deck: Reveal) => void;
+  onReady?: (deck: RevealApi) => void;
   onSlideChange?: (index: { indexh: number; indexv: number }) => void;
 }
 
@@ -22,7 +25,7 @@ export function RevealWrapper({
   onReady,
   onSlideChange,
 }: RevealWrapperProps) {
-  const deckRef = useRef<Reveal | null>(null);
+  const deckRef = useRef<RevealApi | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isReady, setIsReady] = useState(false);
 
@@ -40,10 +43,11 @@ export function RevealWrapper({
       onReady?.(deck);
 
       if (onSlideChange) {
-        deck.on('slidechanged', (event) => {
+        deck.on('slidechanged', (event: unknown) => {
+          const slideEvent = event as { indexh: number; indexv: number };
           onSlideChange({
-            indexh: event.indexh,
-            indexv: event.indexv,
+            indexh: slideEvent.indexh,
+            indexv: slideEvent.indexv,
           });
         });
       }

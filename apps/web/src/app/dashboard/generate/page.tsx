@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/stores/authStore';
 import { generateApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +31,6 @@ type Phase = 'form' | 'generating';
 
 export default function GeneratePage() {
   const router = useRouter();
-  const token = useAuthStore((s) => s.token);
   const [topic, setTopic] = useState('');
   const [subject, setSubject] = useState('physics');
   const [grade, setGrade] = useState('senior_1');
@@ -42,17 +40,16 @@ export default function GeneratePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
     setError('');
     setPhase('generating');
 
     try {
-      const { jobId } = await generateApi.start(topic, subject, grade, token);
+      const { jobId } = await generateApi.start(topic, subject, grade);
       setStatusMessage('AI 正在生成课件，请稍候...');
 
       // Poll for completion
       const poll = async () => {
-        const result = await generateApi.status(jobId, token);
+        const result = await generateApi.status(jobId);
         if (result.status === 'completed' && result.result) {
           const data = result.result as { id?: string };
           if (data.id) {

@@ -19,9 +19,13 @@ export default async function exportRoutes(app: FastifyInstance) {
 
       const html = generateOfflineHtml(record.data as Parameters<typeof generateOfflineHtml>[0]);
 
+      // RFC 5987: encode non-ASCII filename
+      const asciiName = record.title.replace(/[^\x20-\x7E]/g, '_');
+      const encodedName = encodeURIComponent(record.title);
+
       return reply
         .header('Content-Type', 'text/html; charset=utf-8')
-        .header('Content-Disposition', `attachment; filename="${record.title}.html"`)
+        .header('Content-Disposition', `attachment; filename="${asciiName}.html"; filename*=UTF-8''${encodedName}.html`)
         .send(html);
     }
   );

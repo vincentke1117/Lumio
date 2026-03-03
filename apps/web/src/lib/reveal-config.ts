@@ -1,5 +1,5 @@
 // apps/web/src/lib/reveal-config.ts
-import type { Config as RevealConfig } from 'reveal.js';
+import type { Options as RevealConfig } from 'reveal.js';
 
 export const defaultRevealConfig: RevealConfig = {
   embedded: false,

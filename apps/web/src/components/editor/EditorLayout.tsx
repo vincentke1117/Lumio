@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { useEditorStore } from '@/stores/slideshowStore';
-import { useAuthStore } from '@/stores/authStore';
 import { slideshowsApi } from '@/lib/api';
 import { SlideList } from './SlideList';
 import { SlideCanvas } from './SlideCanvas';
@@ -11,21 +10,20 @@ import { SpeakerNotes } from './SpeakerNotes';
 import { Button } from '@/components/ui/button';
 import { Save, Play, ArrowLeft, Undo2, Redo2 } from 'lucide-react';
 import Link from 'next/link';
-import { useTemporalStore } from 'zundo';
+import { useStore } from 'zustand';
 
 export function EditorLayout() {
   const { slideshow, isDirty, markClean } = useEditorStore();
-  const token = useAuthStore((s) => s.token);
-  const { undo, redo, pastStates, futureStates } = useTemporalStore(useEditorStore);
+  const { undo, redo, pastStates, futureStates } = useStore(useEditorStore.temporal);
   const autoSaveTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Auto-save every 30 seconds
   useEffect(() => {
-    if (!slideshow || !token) return;
+    if (!slideshow) return;
 
     autoSaveTimer.current = setInterval(async () => {
       if (isDirty) {
-        await slideshowsApi.update(slideshow.id, slideshow, token);
+        await slideshowsApi.update(slideshow.id, slideshow);
         markClean();
       }
     }, 30_000);
@@ -33,11 +31,11 @@ export function EditorLayout() {
     return () => {
       if (autoSaveTimer.current) clearInterval(autoSaveTimer.current);
     };
-  }, [slideshow, isDirty, token, markClean]);
+  }, [slideshow, isDirty, markClean]);
 
   const handleSave = async () => {
-    if (!slideshow || !token) return;
-    await slideshowsApi.update(slideshow.id, slideshow, token);
+    if (!slideshow) return;
+    await slideshowsApi.update(slideshow.id, slideshow);
     markClean();
   };
 
@@ -59,7 +57,7 @@ export function EditorLayout() {
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            onClick={undo}
+            onClick={() => undo()}
             disabled={pastStates.length === 0}
             title="撤销"
           >
@@ -69,7 +67,7 @@ export function EditorLayout() {
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            onClick={redo}
+            onClick={() => redo()}
             disabled={futureStates.length === 0}
             title="重做"
           >

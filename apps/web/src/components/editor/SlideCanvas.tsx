@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import { useEditorStore } from '@/stores/slideshowStore';
 import { cn } from '@/lib/utils';
+import type { SlideElement } from '@lumio/shared';
 
 export function SlideCanvas() {
   const { slideshow, currentSlideIndex, selectedElementId, setSelectedElement, updateElement } =
@@ -24,8 +25,8 @@ export function SlideCanvas() {
       <div className="absolute inset-0 bg-white" />
 
       {/* Elements */}
-      {slide.elements.map((element) => {
-        const style = element.style as Record<string, unknown>;
+      {slide.elements.map((element: SlideElement) => {
+        const style = ('style' in element ? element.style : {}) as Record<string, unknown>;
         const isSelected = element.id === selectedElementId;
 
         const baseStyle: React.CSSProperties = {

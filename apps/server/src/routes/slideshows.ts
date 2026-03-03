@@ -1,43 +1,54 @@
 import type { FastifyInstance } from 'fastify';
 import { SlideshowSchema } from '@lumio/shared';
 
+const TABLE = 'Slideshow';
+
 export async function slideshowRoutes(app: FastifyInstance) {
   const auth = { preHandler: [app.authenticate] };
 
-  app.get('/api/slideshows', auth, async (request) => {
+  app.get('/api/slideshows', auth, async (request, reply) => {
     const userId = (request.user as any).userId;
-    return app.prisma.slideshow.findMany({
-      where: { userId },
-      orderBy: { updatedAt: 'desc' },
-      select: { id: true, title: true, subject: true, grade: true, theme: true, version: true, createdAt: true, updatedAt: true },
-    });
+    const { data, error } = await app.supabase
+      .from(TABLE)
+      .select('id,title,subject,grade,theme,version,createdAt,updatedAt')
+      .eq('userId', userId)
+      .order('updatedAt', { ascending: false });
+    if (error) return reply.status(500).send({ error: error.message });
+    return data;
   });
 
   app.get<{ Params: { id: string } }>('/api/slideshows/:id', auth, async (request, reply) => {
     const userId = (request.user as any).userId;
-    const ss = await app.prisma.slideshow.findUnique({ where: { id: request.params.id } });
-    if (!ss || ss.userId !== userId) return reply.status(404).send({ error: 'Not found' });
-    return ss;
+    const { data, error } = await app.supabase
+      .from(TABLE)
+      .select('*')
+      .eq('id', request.params.id)
+      .single();
+    if (error || !data || data.userId !== userId) return reply.status(404).send({ error: 'Not found' });
+    return data;
   });
 
   app.post('/api/slideshows', auth, async (request, reply) => {
     try {
       const userId = (request.user as any).userId;
       const body = request.body as any;
-      const data = SlideshowSchema.parse(body.data ?? body);
+      const parsed = SlideshowSchema.parse(body.data ?? body);
 
-      const ss = await app.prisma.slideshow.create({
-        data: {
+      const { data, error } = await app.supabase
+        .from(TABLE)
+        .insert({
           userId,
-          title: data.meta.title,
-          subject: data.meta.subject,
-          grade: data.meta.grade,
-          theme: data.meta.theme,
-          data: data as any,
-          version: data.version,
-        },
-      });
-      return reply.status(201).send(ss);
+          title: parsed.meta.title,
+          subject: parsed.meta.subject,
+          grade: parsed.meta.grade,
+          theme: parsed.meta.theme,
+          data: parsed as any,
+          version: parsed.version,
+        })
+        .select()
+        .single();
+      if (error) return reply.status(500).send({ error: error.message });
+      return reply.status(201).send(data);
     } catch (err: any) {
       if (err?.name === 'ZodError') return reply.status(400).send({ error: err.message });
       throw err;
@@ -47,16 +58,20 @@ export async function slideshowRoutes(app: FastifyInstance) {
   app.put<{ Params: { id: string } }>('/api/slideshows/:id', auth, async (request, reply) => {
     try {
       const userId = (request.user as any).userId;
-      const existing = await app.prisma.slideshow.findUnique({ where: { id: request.params.id } });
+      const { data: existing } = await app.supabase.from(TABLE).select('userId').eq('id', request.params.id).single();
       if (!existing || existing.userId !== userId) return reply.status(404).send({ error: 'Not found' });
 
       const body = request.body as any;
-      const data = SlideshowSchema.parse(body.data ?? body);
+      const parsed = SlideshowSchema.parse(body.data ?? body);
 
-      return app.prisma.slideshow.update({
-        where: { id: request.params.id },
-        data: { title: data.meta.title, subject: data.meta.subject, grade: data.meta.grade, theme: data.meta.theme, data: data as any, version: data.version },
-      });
+      const { data, error } = await app.supabase
+        .from(TABLE)
+        .update({ title: parsed.meta.title, subject: parsed.meta.subject, grade: parsed.meta.grade, theme: parsed.meta.theme, data: parsed as any, version: parsed.version })
+        .eq('id', request.params.id)
+        .select()
+        .single();
+      if (error) return reply.status(500).send({ error: error.message });
+      return data;
     } catch (err: any) {
       if (err?.name === 'ZodError') return reply.status(400).send({ error: err.message });
       throw err;
@@ -65,9 +80,10 @@ export async function slideshowRoutes(app: FastifyInstance) {
 
   app.delete<{ Params: { id: string } }>('/api/slideshows/:id', auth, async (request, reply) => {
     const userId = (request.user as any).userId;
-    const existing = await app.prisma.slideshow.findUnique({ where: { id: request.params.id } });
+    const { data: existing } = await app.supabase.from(TABLE).select('userId').eq('id', request.params.id).single();
     if (!existing || existing.userId !== userId) return reply.status(404).send({ error: 'Not found' });
-    await app.prisma.slideshow.delete({ where: { id: request.params.id } });
+    const { error } = await app.supabase.from(TABLE).delete().eq('id', request.params.id);
+    if (error) return reply.status(500).send({ error: error.message });
     return reply.status(204).send();
   });
 }

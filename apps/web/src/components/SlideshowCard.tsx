@@ -55,10 +55,12 @@ export function SlideshowCard({ slideshow, onDelete, onShare }: SlideshowCardPro
   });
 
   return (
-    <Card className="hover:shadow-md transition-shadow group">
+    <Card className="hover:shadow-md transition-shadow group relative">
+      <Link href={`/dashboard/editor/${slideshow.id}`} className="absolute inset-0 z-0" aria-label={slideshow.title} />
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-base line-clamp-2">{slideshow.title}</CardTitle>
+          <div className="relative z-10">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -86,9 +88,10 @@ export function SlideshowCard({ slideshow, onDelete, onShare }: SlideshowCardPro
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          </div>
         </div>
       </CardHeader>
-      <CardContent className="pb-3">
+      <CardContent className="pb-3 relative z-10">
         <div className="flex gap-2 flex-wrap">
           <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-1 text-xs text-blue-700">
             {subjectLabels[slideshow.subject] ?? slideshow.subject}
@@ -98,7 +101,7 @@ export function SlideshowCard({ slideshow, onDelete, onShare }: SlideshowCardPro
           </span>
         </div>
       </CardContent>
-      <CardFooter className="pt-0">
+      <CardFooter className="pt-0 relative z-10">
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <Clock className="h-3 w-3" />
           {updatedAt}
