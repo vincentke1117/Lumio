@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Slideshow {
+  id         String      @id @default(uuid())
+  userId     String
+  title      String
+  subject    String
+  grade      String
+  theme      String      @default("default")
+  data       Json
+  version    Int         @default(1)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  shareLinks ShareLink[]
+}
+
+model ShareLink {
+  id          String    @id @default(uuid())
+  shortId     String    @unique
+  slideshowId String
+  slideshow   Slideshow @relation(fields: [slideshowId], references: [id])
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model GenerateJob {
+  id        String   @id @default(uuid())
+  userId    String
+  topic     String
+  subject   String
+  grade     String
+  status    String   @default("pending")
+  result    Json?
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

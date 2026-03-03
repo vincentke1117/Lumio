@@ -1,0 +1,124 @@
+'use client';
+
+import { create } from 'zustand';
+import { temporal } from 'zundo';
+import { produce } from 'immer';
+import type { Slideshow, Slide, SlideElement } from '@lumio/shared';
+
+type EditorState = {
+  slideshow: Slideshow | null;
+  currentSlideIndex: number;
+  selectedElementId: string | null;
+  isDirty: boolean;
+
+  // Actions
+  setSlideshow: (s: Slideshow) => void;
+  setCurrentSlide: (index: number) => void;
+  setSelectedElement: (id: string | null) => void;
+
+  // Slide actions
+  addSlide: (slide: Slide) => void;
+  removeSlide: (id: string) => void;
+  reorderSlides: (fromIndex: number, toIndex: number) => void;
+  updateSlideSettings: (id: string, settings: Partial<Omit<Slide, 'id' | 'elements'>>) => void;
+
+  // Element actions
+  addElement: (slideId: string, element: SlideElement) => void;
+  removeElement: (slideId: string, elementId: string) => void;
+  updateElement: (slideId: string, elementId: string, updates: Partial<SlideElement>) => void;
+
+  // Persistence
+  markClean: () => void;
+};
+
+export const useEditorStore = create<EditorState>()(
+  temporal(
+    (set) => ({
+      slideshow: null,
+      currentSlideIndex: 0,
+      selectedElementId: null,
+      isDirty: false,
+
+      setSlideshow: (slideshow) => set({ slideshow, isDirty: false }),
+      setCurrentSlide: (currentSlideIndex) => set({ currentSlideIndex, selectedElementId: null }),
+      setSelectedElement: (selectedElementId) => set({ selectedElementId }),
+
+      addSlide: (slide) =>
+        set(
+          produce((draft: EditorState) => {
+            draft.slideshow?.slides.push(slide);
+            draft.isDirty = true;
+          })
+        ),
+
+      removeSlide: (id) =>
+        set(
+          produce((draft: EditorState) => {
+            if (!draft.slideshow) return;
+            draft.slideshow.slides = draft.slideshow.slides.filter((s) => s.id !== id);
+            if (draft.currentSlideIndex >= draft.slideshow.slides.length) {
+              draft.currentSlideIndex = Math.max(0, draft.slideshow.slides.length - 1);
+            }
+            draft.isDirty = true;
+          })
+        ),
+
+      reorderSlides: (fromIndex, toIndex) =>
+        set(
+          produce((draft: EditorState) => {
+            if (!draft.slideshow) return;
+            const [slide] = draft.slideshow.slides.splice(fromIndex, 1);
+            draft.slideshow.slides.splice(toIndex, 0, slide);
+            draft.currentSlideIndex = toIndex;
+            draft.isDirty = true;
+          })
+        ),
+
+      updateSlideSettings: (id, settings) =>
+        set(
+          produce((draft: EditorState) => {
+            const slide = draft.slideshow?.slides.find((s) => s.id === id);
+            if (slide) {
+              Object.assign(slide, settings);
+              draft.isDirty = true;
+            }
+          })
+        ),
+
+      addElement: (slideId, element) =>
+        set(
+          produce((draft: EditorState) => {
+            const slide = draft.slideshow?.slides.find((s) => s.id === slideId);
+            slide?.elements.push(element);
+            draft.isDirty = true;
+          })
+        ),
+
+      removeElement: (slideId, elementId) =>
+        set(
+          produce((draft: EditorState) => {
+            const slide = draft.slideshow?.slides.find((s) => s.id === slideId);
+            if (slide) {
+              slide.elements = slide.elements.filter((e) => e.id !== elementId);
+              draft.isDirty = true;
+            }
+          })
+        ),
+
+      updateElement: (slideId, elementId, updates) =>
+        set(
+          produce((draft: EditorState) => {
+            const slide = draft.slideshow?.slides.find((s) => s.id === slideId);
+            const element = slide?.elements.find((e) => e.id === elementId);
+            if (element) {
+              Object.assign(element, updates);
+              draft.isDirty = true;
+            }
+          })
+        ),
+
+      markClean: () => set({ isDirty: false }),
+    }),
+    { limit: 50 }
+  )
+);

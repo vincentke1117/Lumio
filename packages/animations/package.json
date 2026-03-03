@@ -1,0 +1,43 @@
+{
+  "name": "@lumio/animations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@lumio/shared": "workspace:*",
+    "@react-three/drei": "^9.115",
+    "@react-three/fiber": "^8.17",
+    "d3": "^7.9",
+    "react": "^18.3",
+    "three": "^0.169",
+    "zod": "^3.23"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16",
+    "@types/d3": "^7.4",
+    "@types/react": "^18",
+    "@types/three": "^0.169",
+    "jsdom": "^25",
+    "typescript": "^5.4",
+    "vitest": "^2"
+  },
+  "peerDependencies": {
+    "react": "^18",
+    "react-dom": "^18"
+  }
+}

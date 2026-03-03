@@ -8,15 +8,15 @@ Lumio（原名 EduSlide）是一个面向 K-12 教师的 SaaS 平台，让教师
 
 ### 关键决策
 
-| 决策项 | 选择 |
-|--------|------|
-| MVP 范围 | 蓝图 Phase 1（完整 MVP） |
-| 团队 | 独立开发者 + Claude Code |
-| 技术栈 | Next.js 14 + Fastify + PostgreSQL + Redis + BullMQ |
-| 项目结构 | Monorepo（pnpm workspaces + Turborepo） |
-| 部署 | 先 Vercel + Railway + Supabase，后迁国内阿里云 |
-| 登录 | 先邮箱/手机号 + JWT，后续加微信 |
-| 开发策略 | 自底向上（先引擎/动画，后 AI/编辑器/后端） |
+| 决策项   | 选择                                               |
+| -------- | -------------------------------------------------- |
+| MVP 范围 | 蓝图 Phase 1（完整 MVP）                           |
+| 团队     | 独立开发者 + Claude Code                           |
+| 技术栈   | Next.js 14 + Fastify + PostgreSQL + Redis + BullMQ |
+| 项目结构 | Monorepo（pnpm workspaces + Turborepo）            |
+| 部署     | 先 Vercel + Railway + Supabase，后迁国内阿里云     |
+| 登录     | 先邮箱/手机号 + JWT，后续加微信                    |
+| 开发策略 | 自底向上（先引擎/动画，后 AI/编辑器/后端）         |
 
 ## 1. 项目结构
 
@@ -93,7 +93,7 @@ type SlideElement =
 // 动画组件元素
 interface AnimationElement {
   type: 'animation';
-  component: string;       // 组件注册名
+  component: string; // 组件注册名
   renderer: 'r3f' | 'canvas2d' | 'gsap' | 'svg';
   params: Record<string, number | string | boolean>;
   interactive: boolean;
@@ -119,6 +119,7 @@ interface Slideshow {
 ```
 
 关键点：
+
 - Zod 做运行时验证（AI 生成的 JSON 必须通过）
 - 动画组件通过 `component` 名字查注册表映射到 React 组件
 - `params` 为开放式 Record，每个组件自定义参数 schema
@@ -129,6 +130,7 @@ interface Slideshow {
 ~200 行核心代码，将课件 JSON 转化为可交互 React 组件。
 
 架构：
+
 ```
 SlideEngine (状态管理 + 翻页逻辑)
   └── SlideRenderer (单页渲染)
@@ -141,12 +143,14 @@ SlideEngine (状态管理 + 翻页逻辑)
 ```
 
 技术选型：
+
 - 状态管理：组件内部 useState/useReducer（自包含）
 - 页面切换：Framer Motion AnimatePresence
 - 布局：CSS Grid
 - 动画组件加载：React lazy + Suspense
 
 展示模式：
+
 - 全屏演示：Fullscreen API + 键盘翻页
 - 嵌入预览：编辑器中的实时预览
 - 分享链接：独立渲染页面
@@ -156,6 +160,7 @@ SlideEngine (状态管理 + 翻页逻辑)
 MVP 目标：物理/数学/化学各 5 个，共 15 个精品组件。
 
 ### 组件规范
+
 1. 参数化 — 通过 params 接收配置
 2. 自包含 — 内部管理动画状态
 3. 响应式 — 适配不同屏幕
@@ -163,25 +168,26 @@ MVP 目标：物理/数学/化学各 5 个，共 15 个精品组件。
 
 ### MVP 组件清单
 
-| # | 组件名 | 学科 | 渲染器 | 核心库 | 交互 |
-|---|--------|------|--------|--------|------|
-| 1 | ForceVector | 物理 | r3f | R3F + Drei | 拖动改变力的方向/大小 |
-| 2 | Projectile | 物理 | canvas2d | Canvas API | 调节初速度/角度 |
-| 3 | SimpleHarmonic | 物理 | svg | Framer Motion | 调节振幅/频率 |
-| 4 | ElectricField | 物理 | r3f | R3F | 拖动电荷位置 |
-| 5 | WaveForm | 物理 | canvas2d | Canvas API | 调节波长/振幅 |
-| 6 | FunctionGraph | 数学 | svg | Mafs | 切换函数类型 |
-| 7 | GeometryTransform | 数学 | svg | SVG + Framer | 选择变换类型 |
-| 8 | VectorOperation | 数学 | canvas2d | Canvas API | 拖动向量端点 |
-| 9 | DerivativeTangent | 数学 | svg | Mafs | 沿曲线拖动切点 |
-| 10 | ProbabilityDist | 数学 | svg | D3.js | 调节参数 |
-| 11 | Molecule3D | 化学 | r3f | R3F + 3Dmol | 旋转/缩放 |
-| 12 | ChemReaction | 化学 | gsap | GSAP Timeline | 播放/暂停 |
-| 13 | PeriodicTrend | 化学 | svg | D3.js | 选择属性 |
-| 14 | Electrolysis | 化学 | canvas2d | Canvas API | 调节电压 |
-| 15 | MolecularStructure | 化学 | svg | SmilesDrawer | 输入分子式 |
+| #   | 组件名             | 学科 | 渲染器   | 核心库        | 交互                  |
+| --- | ------------------ | ---- | -------- | ------------- | --------------------- |
+| 1   | ForceVector        | 物理 | r3f      | R3F + Drei    | 拖动改变力的方向/大小 |
+| 2   | Projectile         | 物理 | canvas2d | Canvas API    | 调节初速度/角度       |
+| 3   | SimpleHarmonic     | 物理 | svg      | Framer Motion | 调节振幅/频率         |
+| 4   | ElectricField      | 物理 | r3f      | R3F           | 拖动电荷位置          |
+| 5   | WaveForm           | 物理 | canvas2d | Canvas API    | 调节波长/振幅         |
+| 6   | FunctionGraph      | 数学 | svg      | Mafs          | 切换函数类型          |
+| 7   | GeometryTransform  | 数学 | svg      | SVG + Framer  | 选择变换类型          |
+| 8   | VectorOperation    | 数学 | canvas2d | Canvas API    | 拖动向量端点          |
+| 9   | DerivativeTangent  | 数学 | svg      | Mafs          | 沿曲线拖动切点        |
+| 10  | ProbabilityDist    | 数学 | svg      | D3.js         | 调节参数              |
+| 11  | Molecule3D         | 化学 | r3f      | R3F + 3Dmol   | 旋转/缩放             |
+| 12  | ChemReaction       | 化学 | gsap     | GSAP Timeline | 播放/暂停             |
+| 13  | PeriodicTrend      | 化学 | svg      | D3.js         | 选择属性              |
+| 14  | Electrolysis       | 化学 | canvas2d | Canvas API    | 调节电压              |
+| 15  | MolecularStructure | 化学 | svg      | SmilesDrawer  | 输入分子式            |
 
 每个组件文件结构：
+
 ```
 packages/animations/src/physics/ForceVector/
 ├── index.tsx          # 组件入口
@@ -195,6 +201,7 @@ packages/animations/src/physics/ForceVector/
 Phase 1 采用模板匹配模式（不生成代码，只匹配预制组件）。
 
 流程：
+
 ```
 用户输入主题 → 选择参数(年级/课时/风格)
   → 后端调用 Claude API (System Prompt 含组件注册表)
@@ -205,6 +212,7 @@ Phase 1 采用模板匹配模式（不生成代码，只匹配预制组件）。
 ```
 
 关键实现：
+
 - 组件映射表（传给 Claude）：每个组件的 name/subject/keywords/params/description
 - System Prompt：可用组件列表 + 输出 JSON Schema + 每页至少一个动画组件
 - BullMQ 异步任务队列：生成请求入队，前端轮询进度
@@ -230,6 +238,7 @@ EditorLayout
 状态管理：Zustand slideshowStore + undo/redo + 自动保存
 
 MVP 编辑能力：
+
 - 页面增删排序
 - 文字/图片元素编辑
 - 动画组件参数调节
@@ -243,15 +252,16 @@ MVP 编辑能力：
 
 ### API 模块
 
-| 模块 | 接口 | 说明 |
-|------|------|------|
-| 认证 | POST /auth/login, /register, /refresh | 邮箱/手机号 + JWT |
-| 课件 | GET/POST/PUT/DELETE /api/slideshows/:id | Prisma → PostgreSQL |
-| AI 生成 | POST /api/generate, GET /api/generate/:jobId | BullMQ 异步 |
-| 文件 | POST /api/upload | 图片 → Cloudflare R2 |
-| 分享 | GET /api/share/:shortId | 短链接 → 课件 |
+| 模块    | 接口                                         | 说明                 |
+| ------- | -------------------------------------------- | -------------------- |
+| 认证    | POST /auth/login, /register, /refresh        | 邮箱/手机号 + JWT    |
+| 课件    | GET/POST/PUT/DELETE /api/slideshows/:id      | Prisma → PostgreSQL  |
+| AI 生成 | POST /api/generate, GET /api/generate/:jobId | BullMQ 异步          |
+| 文件    | POST /api/upload                             | 图片 → Cloudflare R2 |
+| 分享    | GET /api/share/:shortId                      | 短链接 → 课件        |
 
 ### 数据库模型
+
 - User：用户
 - Slideshow：课件（JSON 数据 + 元信息）
 - ShareLink：分享链接
@@ -267,26 +277,33 @@ MVP 编辑能力：
 ## 9. 开发阶段划分
 
 ### Stage 1：项目基建 + 共享 Schema
+
 Monorepo 脚手架、TypeScript/ESLint/Prettier 配置、packages/shared Schema 定义
 
 ### Stage 2：SlideEngine 渲染引擎
+
 核心渲染器、元素渲染器、翻页管理、切换动画、布局系统、步骤控制
 
 ### Stage 3：学科动画组件库（15 个）
+
 组件注册表、物理 5 个、数学 5 个、化学 5 个、GPU 检测降级
 
 ### Stage 4：AI 生成管线 + 后端服务
+
 Fastify 搭建、数据库、认证、课件 CRUD、Claude API 集成、BullMQ 队列
 
 ### Stage 5：前端应用 + 可视化编辑器
+
 Next.js 搭建、页面路由、AI 生成流程、Konva.js 编辑器、Zustand 状态
 
 ### Stage 6：展示/分享/离线 + 部署
+
 分享链接、演示模式、离线打包、Vercel + Railway + Supabase 部署、Sentry 监控
 
 ## 10. 部署架构
 
 ### 初期（快速上线）
+
 - 前端：Vercel（Next.js）
 - 后端：Railway（Fastify）
 - 数据库：Supabase（PostgreSQL）
@@ -295,6 +312,7 @@ Next.js 搭建、页面路由、AI 生成流程、Konva.js 编辑器、Zustand �
 - 无需备案
 
 ### 后续（迁移国内）
+
 - 前端/后端：阿里云 ECS + Docker + Nginx
 - 数据库：阿里云 RDS PostgreSQL
 - 缓存：阿里云 Redis
