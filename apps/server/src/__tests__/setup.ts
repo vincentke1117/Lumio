@@ -67,6 +67,7 @@ vi.mock('@prisma/client', () => {
         return link;
       }),
     },
+    $queryRaw: vi.fn(() => Promise.resolve([{ ok: 1 }])),
     $disconnect: vi.fn(),
   }));
   return { PrismaClient };
