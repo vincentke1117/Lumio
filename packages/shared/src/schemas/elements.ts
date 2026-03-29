@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { RENDERERS } from '../constants';
+import { RENDERERS } from '../constants/index.js';
 
 const BaseElementSchema = z.object({
   id: z.string(),

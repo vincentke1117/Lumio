@@ -16,11 +16,18 @@ export default fp(async (app) => {
 
   app.decorate('supabase', adminClient);
   app.decorate('supabaseAnon', anonClient);
+  app.decorate('createSupabaseUserClient', (accessToken: string) =>
+    createClient(supabaseUrl, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    })
+  );
 });
 
 declare module 'fastify' {
   interface FastifyInstance {
     supabase: SupabaseClient;
     supabaseAnon: SupabaseClient;
+    createSupabaseUserClient: (accessToken: string) => SupabaseClient;
   }
 }

@@ -1,7 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { Queue } from 'bullmq';
-import Redis from 'ioredis';
 
 const GenerateRequestSchema = z.object({
   topic: z.string().min(1).max(200),
@@ -13,7 +12,10 @@ let queue: Queue | null = null;
 
 function getQueue() {
   if (!queue) {
-    const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', { maxRetriesPerRequest: null });
+    const connection = {
+      url: process.env.REDIS_URL || 'redis://localhost:6379',
+      maxRetriesPerRequest: null,
+    };
     queue = new Queue('generate', { connection });
   }
   return queue;

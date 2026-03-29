@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import { buildApp } from '../app';
+import { buildApp } from '../app.js';
 
 describe('Fastify app', () => {
   it('responds to GET /health', async () => {
@@ -15,7 +15,7 @@ describe('Prisma plugin', () => {
   it('mounts prisma client on app instance', async () => {
     const app = await buildApp();
     expect(app.prisma).toBeDefined();
-    expect(typeof app.prisma.user.findMany).toBe('function');
+    expect(typeof app.prisma.$disconnect).toBe('function');
     await app.close();
   });
 });

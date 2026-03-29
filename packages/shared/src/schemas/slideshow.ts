@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { SUBJECTS, GRADES, LAYOUTS, TRANSITIONS } from '../constants';
-import { SlideElementSchema } from './elements';
+import { SUBJECTS, GRADES, LAYOUTS, TRANSITIONS } from '../constants/index.js';
+import { SlideElementSchema } from './elements.js';
 
 export const SlideshowMetaSchema = z.object({
   title: z.string().min(1),

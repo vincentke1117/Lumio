@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { createClient } from '@supabase/supabase-js';
 
 const RegisterSchema = z.object({
   email: z.string().email(),
@@ -44,6 +43,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       return reply.status(201).send({
         token: signInData.session.access_token,
+        refreshToken: signInData.session.refresh_token,
         user: {
           id: data.user!.id,
           email: data.user!.email,
@@ -71,6 +71,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       return reply.send({
         token: data.session.access_token,
+        refreshToken: data.session.refresh_token,
         user: {
           id: data.user!.id,
           email: data.user!.email,

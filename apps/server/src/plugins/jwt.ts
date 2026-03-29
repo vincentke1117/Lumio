@@ -10,12 +10,12 @@ export default fp(async (app) => {
   const supabaseUrl = process.env.SUPABASE_URL!;
   const jwksUri = new URL(`${supabaseUrl}/auth/v1/.well-known/jwks.json`);
   const JWKS = createRemoteJWKSet(jwksUri);
+  const issuer = `${supabaseUrl}/auth/v1`;
 
   app.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {
     const authHeader = request.headers.authorization;
 
-    // Dev bypass: no header or "Bearer dev-token"
-    if (isDev && (!authHeader || authHeader === `Bearer ${DEV_TOKEN}`)) {
+    if (isDev && authHeader === `Bearer ${DEV_TOKEN}`) {
       request.user = { userId: DEV_USER_ID };
       return;
     }
@@ -26,7 +26,10 @@ export default fp(async (app) => {
 
     const token = authHeader.slice(7);
     try {
-      const { payload } = await jwtVerify(token, JWKS);
+      const { payload } = await jwtVerify(token, JWKS, {
+        issuer,
+        audience: 'authenticated',
+      });
       const userId = payload.sub;
       if (!userId) throw new Error('Missing sub claim');
       request.user = { userId };

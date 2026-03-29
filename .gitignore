@@ -7,3 +7,17 @@ dist/
 .env.local
 coverage/
 .worktrees/
+PPT/
+
+# Local runtime artifacts (ruflo / claude-flow)
+.claude-flow/
+.swarm/
+.mcp.json
+CLAUDE.md
+.claude/agents/
+.claude/commands/
+.claude/helpers/
+.claude/skills/
+.claude/memory.db
+.claude/settings.json
+.claude/settings.local.json.bak

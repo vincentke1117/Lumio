@@ -2,6 +2,7 @@
 
 import { create } from 'zustand';
 import { createSupabaseBrowserClient } from '@/lib/supabase';
+import { authApi } from '@/lib/api';
 import type { User } from '@supabase/supabase-js';
 
 type AuthState = {
@@ -13,7 +14,7 @@ type AuthState = {
   // legacy aliases
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   _init: () => Promise<void>;
 };
 
@@ -29,19 +30,21 @@ export const useAuthStore = create<AuthState>()((set) => {
   });
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const result = await authApi.login(email, password);
+    const { error } = await supabase.auth.setSession({
+      access_token: result.token,
+      refresh_token: result.refreshToken,
+    });
     if (error) throw new Error(error.message);
   };
 
   const signUp = async (email: string, password: string, name: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { name } },
+    const result = await authApi.register(email, password, name);
+    const { error } = await supabase.auth.setSession({
+      access_token: result.token,
+      refresh_token: result.refreshToken,
     });
     if (error) throw new Error(error.message);
-    // Auto sign in after registration
-    await signIn(email, password);
   };
 
   const signOut = async () => {
@@ -58,7 +61,7 @@ export const useAuthStore = create<AuthState>()((set) => {
     // legacy aliases used by existing pages
     login: signIn,
     register: signUp,
-    logout: () => { signOut(); },
+    logout: signOut,
     _init: async () => {
       const { data } = await supabase.auth.getSession();
       set({

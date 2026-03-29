@@ -1,5 +1,5 @@
-export { SUBJECTS, type Subject } from './subjects';
-export { GRADES, type Grade } from './grades';
+export { SUBJECTS, type Subject } from './subjects.js';
+export { GRADES, type Grade } from './grades.js';
 
 export const LAYOUTS = ['full', 'split-left', 'split-right', 'two-column', 'title'] as const;
 export type Layout = (typeof LAYOUTS)[number];

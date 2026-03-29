@@ -1,13 +1,13 @@
 import { Worker } from 'bullmq';
-import Redis from 'ioredis';
 import { PrismaClient } from '@prisma/client';
 import { generateSlideshow } from '../services/generate.js';
 
 const prisma = new PrismaClient();
 
-const connection = new Redis(process.env.REDIS_URL || 'redis://localhost:6379', {
+const connection = {
+  url: process.env.REDIS_URL || 'redis://localhost:6379',
   maxRetriesPerRequest: null,
-});
+};
 
 export const generateWorker = new Worker(
   'generate',

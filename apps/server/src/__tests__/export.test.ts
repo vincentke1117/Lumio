@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { generateOfflineHtml } from '../services/export';
-import type { SlideshowDocument } from '@lumio/shared';
+import { generateOfflineHtml } from '../services/export.js';
+import type { Slideshow } from '@lumio/shared';
 
-const mockSlideshow: SlideshowDocument = {
+const mockSlideshow: Slideshow = {
   id: 'export-1',
   meta: { title: '牛顿定律', subject: 'physics', grade: 'senior_1', theme: 'default', createdAt: '', updatedAt: '' },
   slides: [
@@ -12,7 +12,7 @@ const mockSlideshow: SlideshowDocument = {
       elements: [
         { id: 'h1', type: 'heading', content: '牛顿第一定律', style: {} },
         { id: 't1', type: 'text', content: '惯性定律：物体保持静止或匀速直线运动', style: {} },
-        { id: 'a1', type: 'animation', component: 'ForceVector', params: {}, style: {} },
+        { id: 'a1', type: 'animation', component: 'ForceVector', renderer: 'svg', params: {}, interactive: false },
       ],
       steps: [0],
       transition: 'fade',

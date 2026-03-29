@@ -1,2 +1,2 @@
-export * from './elements';
-export * from './slideshow';
+export * from './elements.js';
+export * from './slideshow.js';

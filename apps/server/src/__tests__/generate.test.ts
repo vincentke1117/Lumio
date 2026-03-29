@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { buildApp } from '../app';
+import { buildApp } from '../app.js';
 import type { FastifyInstance } from 'fastify';
 
 describe('Generate routes', () => {
@@ -44,12 +44,12 @@ describe('Generate routes', () => {
     expect(res.statusCode).toBe(404);
   });
 
-  it('POST /api/generate allows dev-mode bypass without token', async () => {
+  it('POST /api/generate returns 401 without token', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/generate',
       payload: { topic: 'test', subject: 'physics', grade: 'senior_1' },
     });
-    expect(res.statusCode).toBe(202);
+    expect(res.statusCode).toBe(401);
   });
 });

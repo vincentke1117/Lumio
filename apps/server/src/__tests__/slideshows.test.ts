@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { buildApp } from '../app';
+import { buildApp } from '../app.js';
 import type { FastifyInstance } from 'fastify';
 
 const mockSlideshow = {
@@ -61,8 +61,8 @@ describe('Slideshow CRUD', () => {
     expect(res.statusCode).toBe(200);
   });
 
-  it('GET /api/slideshows allows dev-mode bypass without token', async () => {
+  it('GET /api/slideshows returns 401 without token', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/slideshows' });
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(401);
   });
 });

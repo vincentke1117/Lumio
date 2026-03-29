@@ -1,10 +1,10 @@
-import { type SlideshowDocument } from '@lumio/shared';
+import { type Slideshow } from '@lumio/shared';
 
 /**
  * Generates a self-contained HTML string for offline viewing of a slideshow.
  * The HTML inlines the slideshow JSON and minimal presentation runtime.
  */
-export function generateOfflineHtml(slideshow: SlideshowDocument): string {
+export function generateOfflineHtml(slideshow: Slideshow): string {
   const slideshowJson = JSON.stringify(slideshow);
   const title = slideshow.meta.title;
 

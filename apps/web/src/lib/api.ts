@@ -66,13 +66,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 // Auth (proxy through backend)
 export const authApi = {
   login: (email: string, password: string) =>
-    request<{ token: string; user: { id: string; email: string; name: string } }>('/auth/login', {
+    request<{ token: string; refreshToken: string; user: { id: string; email: string; name: string } }>('/auth/login', {
       method: 'POST',
       body: { email, password },
     }),
 
   register: (email: string, password: string, name: string) =>
-    request<{ token: string; user: { id: string; email: string; name: string } }>('/auth/register', {
+    request<{ token: string; refreshToken: string; user: { id: string; email: string; name: string } }>('/auth/register', {
       method: 'POST',
       body: { email, password, name },
     }),

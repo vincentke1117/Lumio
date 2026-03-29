@@ -74,8 +74,64 @@ vi.mock('@prisma/client', () => {
 
 // ─── Mock @supabase/supabase-js ────────────────────────────────────────────
 const mockRegisteredUsers = new Map<string, string>(); // email → password
+const mockSupabaseSlideshows = new Map<string, any>();
+
+function applyFilters(rows: any[], filters: Array<{ field: string; value: any }>) {
+  return rows.filter((row) => filters.every((f) => row?.[f.field] === f.value));
+}
 
 const mockSupabase = {
+  from: vi.fn(() => ({
+    select: vi.fn(() => {
+      const filters: Array<{ field: string; value: any }> = [];
+      const query = {
+        eq: vi.fn((field: string, value: any) => {
+          filters.push({ field, value });
+          return query;
+        }),
+        order: vi.fn(() => {
+          const rows = applyFilters(Array.from(mockSupabaseSlideshows.values()), filters);
+          return Promise.resolve({ data: rows, error: null });
+        }),
+        single: vi.fn(() => {
+          const rows = applyFilters(Array.from(mockSupabaseSlideshows.values()), filters);
+          const row = rows[0] ?? null;
+          return Promise.resolve({ data: row, error: row ? null : { message: 'Not found' } });
+        }),
+      };
+      return query;
+    }),
+    insert: vi.fn((payload: any) => ({
+      select: vi.fn(() => ({
+        single: vi.fn(() => {
+          const row = { id: `ss-${Date.now()}`, ...payload };
+          mockSupabaseSlideshows.set(row.id, row);
+          return Promise.resolve({ data: row, error: null });
+        }),
+      })),
+    })),
+    update: vi.fn((payload: any) => ({
+      eq: vi.fn((field: string, value: any) => ({
+        select: vi.fn(() => ({
+          single: vi.fn(() => {
+            const rows = applyFilters(Array.from(mockSupabaseSlideshows.values()), [{ field, value }]);
+            const row = rows[0] ?? null;
+            if (!row) return Promise.resolve({ data: null, error: { message: 'Not found' } });
+            const updated = { ...row, ...payload };
+            mockSupabaseSlideshows.set(updated.id, updated);
+            return Promise.resolve({ data: updated, error: null });
+          }),
+        })),
+      })),
+    })),
+    delete: vi.fn(() => ({
+      eq: vi.fn((field: string, value: any) => {
+        const rows = applyFilters(Array.from(mockSupabaseSlideshows.values()), [{ field, value }]);
+        rows.forEach((row) => mockSupabaseSlideshows.delete(row.id));
+        return Promise.resolve({ error: null });
+      }),
+    })),
+  })),
   auth: {
     admin: {
       createUser: vi.fn(({ email, password, user_metadata }: any) => {

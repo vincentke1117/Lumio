@@ -5,10 +5,16 @@ const TABLE = 'Slideshow';
 
 export async function slideshowRoutes(app: FastifyInstance) {
   const auth = { preHandler: [app.authenticate] };
+  const getClient = (authorization: string | undefined) => {
+    if (authorization === 'Bearer dev-token') return app.supabase;
+    const token = authorization?.startsWith('Bearer ') ? authorization.slice(7) : '';
+    return app.createSupabaseUserClient(token);
+  };
 
   app.get('/api/slideshows', auth, async (request, reply) => {
     const userId = (request.user as any).userId;
-    const { data, error } = await app.supabase
+    const client = getClient(request.headers.authorization);
+    const { data, error } = await client
       .from(TABLE)
       .select('id,title,subject,grade,theme,version,createdAt,updatedAt')
       .eq('userId', userId)
@@ -19,7 +25,8 @@ export async function slideshowRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { id: string } }>('/api/slideshows/:id', auth, async (request, reply) => {
     const userId = (request.user as any).userId;
-    const { data, error } = await app.supabase
+    const client = getClient(request.headers.authorization);
+    const { data, error } = await client
       .from(TABLE)
       .select('*')
       .eq('id', request.params.id)
@@ -33,8 +40,9 @@ export async function slideshowRoutes(app: FastifyInstance) {
       const userId = (request.user as any).userId;
       const body = request.body as any;
       const parsed = SlideshowSchema.parse(body.data ?? body);
+      const client = getClient(request.headers.authorization);
 
-      const { data, error } = await app.supabase
+      const { data, error } = await client
         .from(TABLE)
         .insert({
           userId,
@@ -58,13 +66,14 @@ export async function slideshowRoutes(app: FastifyInstance) {
   app.put<{ Params: { id: string } }>('/api/slideshows/:id', auth, async (request, reply) => {
     try {
       const userId = (request.user as any).userId;
-      const { data: existing } = await app.supabase.from(TABLE).select('userId').eq('id', request.params.id).single();
+      const client = getClient(request.headers.authorization);
+      const { data: existing } = await client.from(TABLE).select('userId').eq('id', request.params.id).single();
       if (!existing || existing.userId !== userId) return reply.status(404).send({ error: 'Not found' });
 
       const body = request.body as any;
       const parsed = SlideshowSchema.parse(body.data ?? body);
 
-      const { data, error } = await app.supabase
+      const { data, error } = await client
         .from(TABLE)
         .update({ title: parsed.meta.title, subject: parsed.meta.subject, grade: parsed.meta.grade, theme: parsed.meta.theme, data: parsed as any, version: parsed.version })
         .eq('id', request.params.id)
@@ -80,9 +89,10 @@ export async function slideshowRoutes(app: FastifyInstance) {
 
   app.delete<{ Params: { id: string } }>('/api/slideshows/:id', auth, async (request, reply) => {
     const userId = (request.user as any).userId;
-    const { data: existing } = await app.supabase.from(TABLE).select('userId').eq('id', request.params.id).single();
+    const client = getClient(request.headers.authorization);
+    const { data: existing } = await client.from(TABLE).select('userId').eq('id', request.params.id).single();
     if (!existing || existing.userId !== userId) return reply.status(404).send({ error: 'Not found' });
-    const { error } = await app.supabase.from(TABLE).delete().eq('id', request.params.id);
+    const { error } = await client.from(TABLE).delete().eq('id', request.params.id);
     if (error) return reply.status(500).send({ error: error.message });
     return reply.status(204).send();
   });
