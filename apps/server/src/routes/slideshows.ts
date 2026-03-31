@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { SlideshowSchema } from '@lumio/shared';
+import { normalizePresentationDocument } from '../services/presentationDocument.js';
 
 const TABLE = 'Slideshow';
 
@@ -39,19 +39,19 @@ export async function slideshowRoutes(app: FastifyInstance) {
     try {
       const userId = (request.user as any).userId;
       const body = request.body as any;
-      const parsed = SlideshowSchema.parse(body.data ?? body);
+      const normalized = normalizePresentationDocument(body.data ?? body);
       const client = getClient(request.headers.authorization);
 
       const { data, error } = await client
         .from(TABLE)
         .insert({
           userId,
-          title: parsed.meta.title,
-          subject: parsed.meta.subject,
-          grade: parsed.meta.grade,
-          theme: parsed.meta.theme,
-          data: parsed as any,
-          version: parsed.version,
+          title: normalized.title,
+          subject: normalized.subject,
+          grade: normalized.grade,
+          theme: normalized.theme,
+          data: normalized.data as any,
+          version: normalized.version,
         })
         .select()
         .single();
@@ -71,11 +71,18 @@ export async function slideshowRoutes(app: FastifyInstance) {
       if (!existing || existing.userId !== userId) return reply.status(404).send({ error: 'Not found' });
 
       const body = request.body as any;
-      const parsed = SlideshowSchema.parse(body.data ?? body);
+      const normalized = normalizePresentationDocument(body.data ?? body);
 
       const { data, error } = await client
         .from(TABLE)
-        .update({ title: parsed.meta.title, subject: parsed.meta.subject, grade: parsed.meta.grade, theme: parsed.meta.theme, data: parsed as any, version: parsed.version })
+        .update({
+          title: normalized.title,
+          subject: normalized.subject,
+          grade: normalized.grade,
+          theme: normalized.theme,
+          data: normalized.data as any,
+          version: normalized.version,
+        })
         .eq('id', request.params.id)
         .select()
         .single();
