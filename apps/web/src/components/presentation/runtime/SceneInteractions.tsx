@@ -1,0 +1,312 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { defaultRegistry } from '@lumio/animations';
+import type { PrimitiveValue, Scene, SceneBlock } from '@lumio/shared';
+import { cn } from '@/lib/utils';
+import {
+  buildInitialSceneRuntime,
+  dispatchRuntimeTrigger,
+  runNextTimelineStep,
+  updateControlValue,
+  type SceneRuntimeState,
+} from '@/lib/runtime/scene-runtime';
+
+interface SceneInteractionsProps {
+  scene: Scene;
+  active?: boolean;
+}
+
+function toCssLength(value: number | string | undefined): number | string | undefined {
+  if (typeof value === 'number') {
+    return `${value}px`;
+  }
+  return value;
+}
+
+function toBlockStyle(block: SceneBlock): CSSProperties {
+  const style = block.style;
+  const isAbsolute = style.x !== undefined || style.y !== undefined;
+
+  return {
+    position: isAbsolute ? 'absolute' : 'relative',
+    left: style.x,
+    top: style.y,
+    width: toCssLength(style.width),
+    height: toCssLength(style.height),
+    opacity: style.opacity,
+    zIndex: style.zIndex,
+    transform: style.rotate !== undefined ? `rotate(${style.rotate}deg)` : undefined,
+    color: style.color,
+    backgroundColor: style.backgroundColor,
+    borderColor: style.borderColor,
+    borderWidth: style.borderWidth,
+    borderRadius: style.borderRadius,
+    padding: style.padding,
+    fontSize: style.fontSize,
+    fontWeight: style.fontWeight,
+    textAlign: style.textAlign,
+    lineHeight: style.lineHeight,
+    letterSpacing: style.letterSpacing,
+  };
+}
+
+function coerceNumber(value: PrimitiveValue | undefined, fallback: number): number {
+  if (typeof value === 'number') {
+    return value;
+  }
+  if (typeof value === 'string') {
+    const parsed = Number(value);
+    if (!Number.isNaN(parsed)) {
+      return parsed;
+    }
+  }
+  return fallback;
+}
+
+function coerceBoolean(value: PrimitiveValue | undefined, fallback: boolean): boolean {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  return fallback;
+}
+
+function resolveAnimationParams(
+  block: Extract<SceneBlock, { type: 'animation' }>,
+  runtime: SceneRuntimeState,
+): Record<string, unknown> {
+  const params: Record<string, unknown> = {};
+
+  for (const [key, value] of Object.entries(block.params)) {
+    if (typeof value === 'string' && value.startsWith('$control:')) {
+      const controlKey = value.slice('$control:'.length);
+      params[key] = runtime.controls[controlKey] ?? value;
+      continue;
+    }
+    params[key] = value;
+  }
+
+  const overrides = runtime.animationState[block.id] ?? {};
+  return { ...params, ...overrides };
+}
+
+function getLayoutClass(layout: Scene['layout']): string {
+  switch (layout) {
+    case 'split-left':
+    case 'split-right':
+    case 'two-column':
+      return 'grid grid-cols-1 gap-4 md:grid-cols-2';
+    case 'title':
+      return 'grid grid-cols-1 gap-3';
+    case 'full':
+    default:
+      return 'grid grid-cols-1 gap-4';
+  }
+}
+
+export function SceneInteractions({ scene, active = true }: SceneInteractionsProps) {
+  const initialState = useMemo(() => buildInitialSceneRuntime(scene), [scene]);
+  const [runtime, setRuntime] = useState<SceneRuntimeState>(initialState);
+
+  useEffect(() => {
+    if (active) {
+      setRuntime(buildInitialSceneRuntime(scene));
+    }
+  }, [active, scene]);
+
+  const triggerBlockClick = useCallback(
+    (source: string) => {
+      setRuntime((prev) => dispatchRuntimeTrigger(scene, prev, { type: 'click', source }));
+    },
+    [scene],
+  );
+
+  const triggerBlockHover = useCallback(
+    (source: string) => {
+      setRuntime((prev) => dispatchRuntimeTrigger(scene, prev, { type: 'hover', source }));
+    },
+    [scene],
+  );
+
+  const handleControlChange = useCallback(
+    (source: string, valueKey: string, value: PrimitiveValue) => {
+      setRuntime((prev) => {
+        const withControl = updateControlValue(prev, valueKey, value);
+        return dispatchRuntimeTrigger(scene, withControl, {
+          type: 'control-change',
+          source,
+          valueKey,
+          value,
+        });
+      });
+    },
+    [scene],
+  );
+
+  const handleNextStep = useCallback(() => {
+    setRuntime((prev) => runNextTimelineStep(scene, prev));
+  }, [scene]);
+
+  return (
+    <div className="relative h-full w-full overflow-hidden rounded-xl bg-slate-900/40 p-4 text-white shadow-2xl">
+      <div className={cn('relative h-full w-full content-start', getLayoutClass(scene.layout))}>
+        {scene.blocks.map((block) => {
+          if (!runtime.visible.has(block.id)) {
+            return null;
+          }
+
+          const sharedProps = {
+            className: cn(
+              'rounded-lg border border-white/10 bg-black/20 backdrop-blur-sm',
+              runtime.highlighted.has(block.id) && 'ring-2 ring-sky-400',
+            ),
+            style: toBlockStyle(block),
+            onClick: () => triggerBlockClick(block.id),
+            onMouseEnter: () => triggerBlockHover(block.id),
+            'data-block-id': block.id,
+          } as const;
+
+          switch (block.type) {
+            case 'title':
+              return (
+                <h1 {...sharedProps} key={block.id} className={cn(sharedProps.className, 'px-4 py-3 text-4xl font-bold')}>
+                  {block.content}
+                </h1>
+              );
+            case 'paragraph':
+            case 'annotation':
+            case 'callout':
+              return (
+                <p {...sharedProps} key={block.id} className={cn(sharedProps.className, 'px-4 py-3 text-lg leading-relaxed')}>
+                  {block.content}
+                </p>
+              );
+            case 'bullets':
+              return (
+                <ul {...sharedProps} key={block.id} className={cn(sharedProps.className, 'space-y-2 px-6 py-4 text-lg')}>
+                  {block.items.map((item, index) => (
+                    <li key={`${block.id}-${index}`} className="list-disc">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              );
+            case 'figure':
+              return (
+                <figure {...sharedProps} key={block.id} className={cn(sharedProps.className, 'overflow-hidden p-2')}>
+                  {block.content.src ? (
+                    <img
+                      src={block.content.src}
+                      alt={block.content.alt ?? ''}
+                      className="h-full w-full rounded object-contain"
+                    />
+                  ) : null}
+                  {block.content.caption ? (
+                    <figcaption className="px-2 py-1 text-center text-sm text-slate-300">{block.content.caption}</figcaption>
+                  ) : null}
+                </figure>
+              );
+            case 'equation':
+              return (
+                <pre {...sharedProps} key={block.id} className={cn(sharedProps.className, 'overflow-auto px-4 py-3 text-xl')}>
+                  {block.latex}
+                </pre>
+              );
+            case 'code':
+              return (
+                <pre {...sharedProps} key={block.id} className={cn(sharedProps.className, 'overflow-auto px-4 py-3 text-sm')}>
+                  <code>{block.content}</code>
+                </pre>
+              );
+            case 'animation': {
+              const AnimationComponent = defaultRegistry.resolve(block.component);
+              return (
+                <div {...sharedProps} key={block.id} className={cn(sharedProps.className, 'min-h-[260px] p-3')}>
+                  {AnimationComponent ? (
+                    <AnimationComponent params={resolveAnimationParams(block, runtime)} />
+                  ) : (
+                    <div className="rounded bg-black/40 p-4 text-sm text-slate-200">
+                      动画组件未注册: {block.component}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            case 'control': {
+              const label = <span className="mb-2 text-sm text-slate-300">{block.label}</span>;
+              const baseClass = cn(sharedProps.className, 'flex flex-col px-3 py-2');
+              const value = runtime.controls[block.valueKey];
+
+              if (block.controlType === 'slider') {
+                const fallback = typeof block.defaultValue === 'number' ? block.defaultValue : block.min ?? 0;
+                const sliderValue = coerceNumber(value, fallback);
+                return (
+                  <label {...sharedProps} key={block.id} className={baseClass}>
+                    {label}
+                    <input
+                      type="range"
+                      min={block.min ?? 0}
+                      max={block.max ?? 100}
+                      step={block.step ?? 1}
+                      value={sliderValue}
+                      onChange={(event) => {
+                        handleControlChange(block.id, block.valueKey, Number(event.target.value));
+                      }}
+                    />
+                    <span className="mt-1 text-xs text-slate-400">{sliderValue}</span>
+                  </label>
+                );
+              }
+
+              if (block.controlType === 'toggle') {
+                const toggleValue = coerceBoolean(value, Boolean(block.defaultValue));
+                return (
+                  <div {...sharedProps} key={block.id} className={baseClass}>
+                    {label}
+                    <button
+                      type="button"
+                      className={cn(
+                        'rounded border border-white/15 px-3 py-1 text-sm',
+                        toggleValue ? 'bg-sky-500/30 text-sky-100' : 'bg-black/20 text-slate-300',
+                      )}
+                      onClick={() => handleControlChange(block.id, block.valueKey, !toggleValue)}
+                    >
+                      {toggleValue ? '开' : '关'}
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div {...sharedProps} key={block.id} className={baseClass}>
+                  {label}
+                  <button
+                    type="button"
+                    className="rounded border border-white/15 bg-black/20 px-3 py-1 text-sm text-slate-100"
+                    onClick={() => handleControlChange(block.id, block.valueKey, Date.now())}
+                  >
+                    触发
+                  </button>
+                </div>
+              );
+            }
+            default: {
+              const exhaustive: never = block;
+              throw new Error(`Unsupported block type: ${JSON.stringify(exhaustive)}`);
+            }
+          }
+        })}
+      </div>
+
+      {scene.timeline.length > 0 && runtime.stepIndex < scene.timeline.length ? (
+        <button
+          type="button"
+          className="absolute bottom-4 right-4 rounded-md border border-white/20 bg-black/40 px-4 py-2 text-sm text-white hover:bg-black/55"
+          onClick={handleNextStep}
+        >
+          下一步 ({runtime.stepIndex + 1}/{scene.timeline.length})
+        </button>
+      ) : null}
+    </div>
+  );
+}

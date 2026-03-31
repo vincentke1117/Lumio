@@ -1,10 +1,11 @@
 // apps/web/src/components/presentation/RevealWrapper.tsx
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Reveal from 'reveal.js';
 import type { Options as RevealConfig } from 'reveal.js';
 import { defaultRevealConfig } from '@/lib/reveal-config';
+import { cn } from '@/lib/utils';
 
 // Import reveal.js styles
 import 'reveal.js/dist/reveal.css';
@@ -15,6 +16,7 @@ type RevealApi = InstanceType<typeof Reveal>;
 interface RevealWrapperProps {
   children: ReactNode;
   config?: Partial<RevealConfig>;
+  className?: string;
   onReady?: (deck: RevealApi) => void;
   onSlideChange?: (index: { indexh: number; indexv: number }) => void;
 }
@@ -22,12 +24,12 @@ interface RevealWrapperProps {
 export function RevealWrapper({
   children,
   config,
+  className,
   onReady,
   onSlideChange,
 }: RevealWrapperProps) {
   const deckRef = useRef<RevealApi | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -39,7 +41,6 @@ export function RevealWrapper({
 
     deck.initialize().then(() => {
       deckRef.current = deck;
-      setIsReady(true);
       onReady?.(deck);
 
       if (onSlideChange) {
@@ -60,7 +61,7 @@ export function RevealWrapper({
   }, [config, onReady, onSlideChange]);
 
   return (
-    <div className="reveal" ref={containerRef} role="region" aria-label="Slideshow">
+    <div className={cn('reveal h-full w-full', className)} ref={containerRef} role="region" aria-label="Slideshow">
       <div className="slides">{children}</div>
     </div>
   );

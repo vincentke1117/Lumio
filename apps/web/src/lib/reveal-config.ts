@@ -5,6 +5,11 @@ export const defaultRevealConfig: RevealConfig = {
   embedded: false,
   hash: true,
   respondToHashChanges: true,
+  width: 1280,
+  height: 720,
+  margin: 0.04,
+  minScale: 0.2,
+  maxScale: 2.2,
   keyboard: true,
   overview: true,
   progress: true,
@@ -24,9 +29,12 @@ export const defaultRevealConfig: RevealConfig = {
 export const embeddedRevealConfig: RevealConfig = {
   ...defaultRevealConfig,
   embedded: true,
+  hash: false,
+  keyboard: false,
   controls: false,
   progress: false,
   slideNumber: false,
+  margin: 0.02,
 };
 
 export const presentationRevealConfig: RevealConfig = {

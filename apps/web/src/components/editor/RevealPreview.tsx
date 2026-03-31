@@ -56,6 +56,7 @@ export function RevealPreview({
       <PresentationView
         slideshow={slideshow}
         embedded
+        onReady={handleReady}
         onSlideChange={handleSlideChange}
       />
     </div>

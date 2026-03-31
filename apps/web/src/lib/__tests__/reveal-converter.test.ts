@@ -20,8 +20,8 @@ describe('convertToRevealMarkup', () => {
         id: 'slide-1',
         layout: 'full',
         elements: [
-          { id: 'el-1', type: 'heading', content: 'Hello World' },
-          { id: 'el-2', type: 'text', content: 'This is a test slide.' },
+          { id: 'el-1', type: 'heading', content: 'Hello World', style: {} },
+          { id: 'el-2', type: 'text', content: 'This is a test slide.', style: {} },
         ],
         steps: [],
         transition: 'fade',
@@ -36,6 +36,7 @@ describe('convertToRevealMarkup', () => {
             component: 'ForceVector',
             renderer: 'r3f',
             params: { force: 100, angle: 45 },
+            interactive: false,
           },
         ],
         steps: [],

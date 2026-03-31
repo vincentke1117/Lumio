@@ -2,34 +2,61 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { Slideshow } from '@lumio/shared';
+import type { Api as RevealApi } from 'reveal.js';
+import {
+  isLegacySlideshowDocument,
+  isSceneDeckDocument,
+  type PresentationDocument,
+  type Slideshow,
+} from '@lumio/shared';
 import { convertToRevealMarkup } from '@/lib/reveal-converter';
 import { RevealWrapper } from './RevealWrapper';
 import { AnimationPortals } from './AnimationPortals';
 import { presentationRevealConfig, embeddedRevealConfig } from '@/lib/reveal-config';
+import { SceneDeckView } from './runtime';
 
 interface PresentationViewProps {
-  slideshow: Slideshow;
+  slideshow?: Slideshow;
+  document?: PresentationDocument;
   embedded?: boolean;
   onSlideChange?: (index: number) => void;
+  onReady?: (deck: RevealApi) => void;
 }
 
 export function PresentationView({
   slideshow,
+  document,
   embedded = false,
   onSlideChange,
+  onReady,
 }: PresentationViewProps) {
+  const resolvedDocument = document ?? slideshow;
+  if (!resolvedDocument) {
+    return null;
+  }
+
+  if (isSceneDeckDocument(resolvedDocument)) {
+    return (
+      <SceneDeckView
+        document={resolvedDocument}
+        embedded={embedded}
+        onSlideChange={onSlideChange}
+        onReady={onReady}
+      />
+    );
+  }
+
+  const legacy = isLegacySlideshowDocument(resolvedDocument) ? resolvedDocument : (resolvedDocument as Slideshow);
   const config = embedded ? embeddedRevealConfig : presentationRevealConfig;
 
-  const slidesMarkup = useMemo(
-    () => convertToRevealMarkup(slideshow),
-    [slideshow]
-  );
+  const slidesMarkup = useMemo(() => convertToRevealMarkup(legacy), [legacy]);
 
   return (
     <>
       <RevealWrapper
+        className="h-full"
         config={config}
+        onReady={onReady}
         onSlideChange={(e) => onSlideChange?.(e.indexh)}
       >
         <div dangerouslySetInnerHTML={{ __html: slidesMarkup }} />

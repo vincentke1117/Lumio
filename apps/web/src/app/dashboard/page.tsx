@@ -6,6 +6,8 @@ import { slideshowsApi } from '@/lib/api';
 import { SlideshowCard } from '@/components/SlideshowCard';
 import { Button } from '@/components/ui/button';
 import { Sparkles, Plus, BookOpen, Loader2 } from 'lucide-react';
+import { useAuthStore } from '@/stores/authStore';
+import { getAdminExampleDocuments, isAdminUserEmail } from '@/lib/admin-examples';
 
 type SlideshowSummary = {
   id: string;
@@ -16,20 +18,35 @@ type SlideshowSummary = {
 };
 
 export default function DashboardPage() {
+  const user = useAuthStore((state) => state.user);
   const [slideshows, setSlideshows] = useState<SlideshowSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [seedingExamples, setSeedingExamples] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
 
   const load = useCallback(async () => {
     try {
       const data = await slideshowsApi.list();
-      setSlideshows(data);
+
+      if (data.length === 0 && isAdminUserEmail(user?.email)) {
+        setSeedingExamples(true);
+        const examples = getAdminExampleDocuments();
+        for (const example of examples) {
+          await slideshowsApi.create(example);
+        }
+
+        const seeded = await slideshowsApi.list();
+        setSlideshows(seeded);
+      } else {
+        setSlideshows(data);
+      }
     } catch {
       // ignore
     } finally {
+      setSeedingExamples(false);
       setLoading(false);
     }
-  }, []);
+  }, [user?.email]);
 
   useEffect(() => {
     load();
@@ -76,7 +93,12 @@ export default function DashboardPage() {
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            {seedingExamples ? (
+              <p className="text-sm text-muted-foreground">正在为 admin 初始化示例课件...</p>
+            ) : null}
+          </div>
         </div>
       ) : slideshows.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
