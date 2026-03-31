@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useStore } from 'zustand';
 
 export function EditorLayout() {
-  const { slideshow, isDirty, markClean, currentSlideIndex, setCurrentSlide } = useEditorStore();
+  const { slideshow, isDirty, markClean, currentSlideIndex, setCurrentSlide, getPersistedDocument } = useEditorStore();
   const { undo, redo, pastStates, futureStates } = useStore(useEditorStore.temporal);
   const autoSaveTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -23,7 +23,11 @@ export function EditorLayout() {
 
     autoSaveTimer.current = setInterval(async () => {
       if (isDirty) {
-        await slideshowsApi.update(slideshow.id, slideshow);
+        const persisted = getPersistedDocument();
+        if (!persisted) {
+          return;
+        }
+        await slideshowsApi.update(slideshow.id, persisted);
         markClean();
       }
     }, 30_000);
@@ -31,11 +35,15 @@ export function EditorLayout() {
     return () => {
       if (autoSaveTimer.current) clearInterval(autoSaveTimer.current);
     };
-  }, [slideshow, isDirty, markClean]);
+  }, [slideshow, isDirty, markClean, getPersistedDocument]);
 
   const handleSave = async () => {
     if (!slideshow) return;
-    await slideshowsApi.update(slideshow.id, slideshow);
+    const persisted = getPersistedDocument();
+    if (!persisted) {
+      return;
+    }
+    await slideshowsApi.update(slideshow.id, persisted);
     markClean();
   };
 

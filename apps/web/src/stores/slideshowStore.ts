@@ -3,15 +3,18 @@
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import { produce } from 'immer';
-import type { Slideshow, Slide, SlideElement } from '@lumio/shared';
+import type { PresentationDocument, Slideshow, Slide, SlideElement } from '@lumio/shared';
+import { toEditorSlideshow, toPersistedDocument } from '@/lib/runtime/document';
 
 type EditorState = {
   slideshow: Slideshow | null;
+  sourceDocument: PresentationDocument | null;
   currentSlideIndex: number;
   selectedElementId: string | null;
   isDirty: boolean;
 
   // Actions
+  setPresentationDocument: (document: PresentationDocument) => void;
   setSlideshow: (s: Slideshow) => void;
   setCurrentSlide: (index: number) => void;
   setSelectedElement: (id: string | null) => void;
@@ -28,18 +31,28 @@ type EditorState = {
   updateElement: (slideId: string, elementId: string, updates: Partial<SlideElement>) => void;
 
   // Persistence
+  getPersistedDocument: () => PresentationDocument | null;
   markClean: () => void;
 };
 
 export const useEditorStore = create<EditorState>()(
   temporal(
-    (set) => ({
+    (set, get) => ({
       slideshow: null,
+      sourceDocument: null,
       currentSlideIndex: 0,
       selectedElementId: null,
       isDirty: false,
 
-      setSlideshow: (slideshow) => set({ slideshow, isDirty: false }),
+      setPresentationDocument: (sourceDocument) =>
+        set({
+          sourceDocument,
+          slideshow: toEditorSlideshow(sourceDocument),
+          currentSlideIndex: 0,
+          selectedElementId: null,
+          isDirty: false,
+        }),
+      setSlideshow: (slideshow) => set({ slideshow, sourceDocument: slideshow, isDirty: false }),
       setCurrentSlide: (currentSlideIndex) => set({ currentSlideIndex, selectedElementId: null }),
       setSelectedElement: (selectedElementId) => set({ selectedElementId }),
 
@@ -116,6 +129,15 @@ export const useEditorStore = create<EditorState>()(
             }
           })
         ),
+
+      getPersistedDocument: () => {
+        const slideshow = get().slideshow;
+        const sourceDocument = get().sourceDocument;
+        if (!slideshow) {
+          return null;
+        }
+        return toPersistedDocument(slideshow, sourceDocument);
+      },
 
       markClean: () => set({ isDirty: false }),
     }),
