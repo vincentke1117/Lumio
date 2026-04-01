@@ -191,3 +191,21 @@ export function runNextTimelineStep(scene: Scene, state: SceneRuntimeState): Sce
     stepIndex: state.stepIndex + 1,
   };
 }
+
+export function runTimelineToStep(scene: Scene, targetStepIndex: number): SceneRuntimeState {
+  const clampedTarget = Math.max(0, Math.min(scene.timeline.length, Math.floor(targetStepIndex)));
+  let runtime = buildInitialSceneRuntime(scene);
+
+  for (let index = 0; index < clampedTarget; index += 1) {
+    runtime = runNextTimelineStep(scene, runtime);
+  }
+
+  return runtime;
+}
+
+export function runPreviousTimelineStep(scene: Scene, state: SceneRuntimeState): SceneRuntimeState {
+  if (state.stepIndex <= 0) {
+    return state;
+  }
+  return runTimelineToStep(scene, state.stepIndex - 1);
+}

@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils';
 import {
   buildInitialSceneRuntime,
   dispatchRuntimeTrigger,
+  runPreviousTimelineStep,
+  runTimelineToStep,
   runNextTimelineStep,
   updateControlValue,
   type SceneRuntimeState,
@@ -146,6 +148,25 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
   const handleNextStep = useCallback(() => {
     setRuntime((prev) => runNextTimelineStep(scene, prev));
   }, [scene]);
+
+  const handlePreviousStep = useCallback(() => {
+    setRuntime((prev) => runPreviousTimelineStep(scene, prev));
+  }, [scene]);
+
+  const handleResetSteps = useCallback(() => {
+    setRuntime(() => buildInitialSceneRuntime(scene));
+  }, [scene]);
+
+  const handleJumpToStep = useCallback(
+    (stepIndex: number) => {
+      setRuntime(() => runTimelineToStep(scene, stepIndex));
+    },
+    [scene],
+  );
+
+  const totalSteps = scene.timeline.length;
+  const currentStep = runtime.stepIndex > 0 ? scene.timeline[runtime.stepIndex - 1] : null;
+  const nextStep = runtime.stepIndex < totalSteps ? scene.timeline[runtime.stepIndex] : null;
 
   return (
     <div className="relative h-full w-full overflow-auto rounded-xl bg-slate-900/40 p-3 text-white shadow-2xl md:overflow-hidden md:p-4">
@@ -328,14 +349,80 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
         }))}
       </div>
 
-      {scene.timeline.length > 0 && runtime.stepIndex < scene.timeline.length ? (
-        <button
-          type="button"
-          className="absolute bottom-4 right-4 rounded-md border border-white/20 bg-black/40 px-4 py-2 text-sm text-white hover:bg-black/55"
-          onClick={handleNextStep}
-        >
-          下一步 ({runtime.stepIndex + 1}/{scene.timeline.length})
-        </button>
+      {totalSteps > 0 ? (
+        <div className="absolute bottom-3 left-3 right-3 rounded-lg border border-white/15 bg-black/65 p-3 backdrop-blur md:left-4 md:right-auto md:w-[26rem]">
+          <div className="mb-2 flex items-center justify-between text-xs text-slate-300">
+            <span>讲解步骤 {runtime.stepIndex}/{totalSteps}</span>
+            <span>{nextStep ? `下一步: ${nextStep.label ?? nextStep.id}` : '已完成全部步骤'}</span>
+          </div>
+
+          {currentStep ? (
+            <p className="mb-2 text-xs text-sky-200">当前步骤: {currentStep.label ?? currentStep.id}</p>
+          ) : (
+            <p className="mb-2 text-xs text-slate-300">当前步骤: 初始状态</p>
+          )}
+
+          <div className="mb-2 flex gap-2">
+            <button
+              type="button"
+              className="rounded border border-white/20 px-3 py-1 text-xs text-white disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={handlePreviousStep}
+              disabled={runtime.stepIndex === 0}
+            >
+              上一步
+            </button>
+            <button
+              type="button"
+              className="rounded border border-white/20 px-3 py-1 text-xs text-white disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={handleNextStep}
+              disabled={runtime.stepIndex >= totalSteps}
+            >
+              下一步
+            </button>
+            <button
+              type="button"
+              className="rounded border border-white/20 px-3 py-1 text-xs text-white disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={handleResetSteps}
+              disabled={runtime.stepIndex === 0}
+            >
+              重置
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              className={cn(
+                'rounded border px-2 py-1 text-[11px] transition',
+                runtime.stepIndex === 0
+                  ? 'border-sky-400 bg-sky-500/20 text-sky-100'
+                  : 'border-white/20 text-slate-200 hover:bg-white/10',
+              )}
+              onClick={() => handleJumpToStep(0)}
+            >
+              初始
+            </button>
+            {scene.timeline.map((step, index) => {
+              const appliedIndex = index + 1;
+              return (
+                <button
+                  key={`${scene.id}-step-${step.id}-${index}`}
+                  type="button"
+                  className={cn(
+                    'rounded border px-2 py-1 text-[11px] transition',
+                    runtime.stepIndex === appliedIndex
+                      ? 'border-sky-400 bg-sky-500/20 text-sky-100'
+                      : 'border-white/20 text-slate-200 hover:bg-white/10',
+                  )}
+                  onClick={() => handleJumpToStep(appliedIndex)}
+                  title={step.label ?? step.id}
+                >
+                  {index + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       ) : null}
     </div>
   );

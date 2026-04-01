@@ -190,7 +190,23 @@ function createFunctionExampleDeck(): SceneDeck {
             style: {},
           },
         ],
-        timeline: [],
+        timeline: [
+          {
+            id: 'step-function-focus-graph',
+            label: '聚焦函数曲线',
+            actions: [{ type: 'highlight', target: 'anim-function' }],
+          },
+          {
+            id: 'step-function-adjust-domain',
+            label: '调节定义域范围',
+            actions: [{ type: 'highlight', target: 'ctrl-xmax' }],
+          },
+          {
+            id: 'step-function-switch-expression',
+            label: '切换到高频函数',
+            actions: [{ type: 'highlight', target: 'ctrl-expression' }],
+          },
+        ],
         interactions: [
           {
             id: 'rule-graph-xmax',
@@ -282,7 +298,23 @@ function createChemExampleDeck(): SceneDeck {
             style: {},
           },
         ],
-        timeline: [],
+        timeline: [
+          {
+            id: 'step-chem-show-tip',
+            label: '提出守恒问题',
+            actions: [{ type: 'show', target: 'chem-tip' }],
+          },
+          {
+            id: 'step-chem-highlight-animation',
+            label: '聚焦反应动画',
+            actions: [{ type: 'highlight', target: 'anim-chem' }],
+          },
+          {
+            id: 'step-chem-hide-tip',
+            label: '收起提示进入自由讨论',
+            actions: [{ type: 'hide', target: 'chem-tip' }],
+          },
+        ],
         interactions: [
           {
             id: 'rule-chem-speed',
@@ -296,7 +328,7 @@ function createChemExampleDeck(): SceneDeck {
           },
         ],
         stateDefaults: {
-          visible: ['chem-title', 'anim-chem', 'ctrl-speed', 'chem-tip'],
+          visible: ['chem-title', 'anim-chem', 'ctrl-speed'],
           highlighted: [],
           controls: {
             chemSpeed: 1,
@@ -319,4 +351,3 @@ export function isAdminUserEmail(email: string | null | undefined): boolean {
   }
   return email.trim().toLowerCase() === ADMIN_EMAIL.trim().toLowerCase();
 }
-

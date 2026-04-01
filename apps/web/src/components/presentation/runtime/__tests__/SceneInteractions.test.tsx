@@ -82,5 +82,29 @@ describe('SceneInteractions', () => {
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     expect(screen.getByText('这是一条步骤提示')).toBeInTheDocument();
   });
-});
 
+  it('supports previous, reset and jump controls for timeline', () => {
+    render(<SceneInteractions scene={scene} />);
+
+    const nextButton = screen.getByRole('button', { name: /下一步/ });
+    const previousButton = screen.getByRole('button', { name: '上一步' });
+    const resetButton = screen.getByRole('button', { name: '重置' });
+    const jumpStepButton = screen.getByRole('button', { name: '1' });
+    const jumpInitialButton = screen.getByRole('button', { name: '初始' });
+
+    expect(previousButton).toBeDisabled();
+    expect(resetButton).toBeDisabled();
+
+    fireEvent.click(nextButton);
+    expect(screen.getByText('这是一条步骤提示')).toBeInTheDocument();
+
+    fireEvent.click(previousButton);
+    expect(screen.queryByText('这是一条步骤提示')).not.toBeInTheDocument();
+
+    fireEvent.click(jumpStepButton);
+    expect(screen.getByText('这是一条步骤提示')).toBeInTheDocument();
+
+    fireEvent.click(jumpInitialButton);
+    expect(screen.queryByText('这是一条步骤提示')).not.toBeInTheDocument();
+  });
+});
