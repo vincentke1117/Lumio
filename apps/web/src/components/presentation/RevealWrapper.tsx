@@ -30,6 +30,16 @@ export function RevealWrapper({
 }: RevealWrapperProps) {
   const deckRef = useRef<RevealApi | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const onReadyRef = useRef(onReady);
+  const onSlideChangeRef = useRef(onSlideChange);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
+
+  useEffect(() => {
+    onSlideChangeRef.current = onSlideChange;
+  }, [onSlideChange]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -39,26 +49,43 @@ export function RevealWrapper({
       ...config,
     });
 
+    let resizeObserver: ResizeObserver | null = null;
+    const layoutDeck = () => {
+      if (!deckRef.current) return;
+      deckRef.current.layout();
+    };
+
     deck.initialize().then(() => {
       deckRef.current = deck;
-      onReady?.(deck);
+      onReadyRef.current?.(deck);
 
-      if (onSlideChange) {
-        deck.on('slidechanged', (event: unknown) => {
-          const slideEvent = event as { indexh: number; indexv: number };
-          onSlideChange({
-            indexh: slideEvent.indexh,
-            indexv: slideEvent.indexv,
-          });
+      deck.on('slidechanged', (event: unknown) => {
+        const slideEvent = event as { indexh: number; indexv: number };
+        onSlideChangeRef.current?.({
+          indexh: slideEvent.indexh,
+          indexv: slideEvent.indexv,
         });
+      });
+
+      window.addEventListener('resize', layoutDeck);
+      if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
+        resizeObserver = new ResizeObserver(() => {
+          layoutDeck();
+        });
+        resizeObserver.observe(containerRef.current);
       }
+
+      // Force an initial layout pass in embedded mode after mount.
+      layoutDeck();
     });
 
     return () => {
+      window.removeEventListener('resize', layoutDeck);
+      resizeObserver?.disconnect();
       deck.destroy?.();
       deckRef.current = null;
     };
-  }, [config, onReady, onSlideChange]);
+  }, [config]);
 
   return (
     <div className={cn('reveal h-full w-full', className)} ref={containerRef} role="region" aria-label="Slideshow">

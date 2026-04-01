@@ -7,6 +7,7 @@ import { RevealWrapper } from '../RevealWrapper';
 const mockDeck = {
   initialize: vi.fn().mockResolvedValue(undefined),
   destroy: vi.fn(),
+  layout: vi.fn(),
   on: vi.fn(),
   off: vi.fn(),
 };
