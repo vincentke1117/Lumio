@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '@/stores/slideshowStore';
 import { slideshowsApi } from '@/lib/api';
 import { SlideList } from './SlideList';
@@ -14,29 +14,38 @@ import Link from 'next/link';
 import { useStore } from 'zustand';
 
 export function EditorLayout() {
-  const { slideshow, isDirty, markClean, currentSlideIndex, setCurrentSlide, getPersistedDocument } = useEditorStore();
+  const { slideshow, persistedRowId, isDirty, markClean, currentSlideIndex, setCurrentSlide, getPersistedDocument } =
+    useEditorStore();
   const { undo, redo, pastStates, futureStates } = useStore(useEditorStore.temporal);
   const autoSaveTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [saveError, setSaveError] = useState('');
 
   // Auto-save every 30 seconds
   useEffect(() => {
     if (!slideshow) return;
 
     autoSaveTimer.current = setInterval(async () => {
-      if (isDirty) {
+      if (!isDirty) {
+        return;
+      }
+
+      try {
         const persisted = getPersistedDocument();
-        if (!persisted) {
-          return;
-        }
-        await slideshowsApi.update(slideshow.id, persisted);
+        if (!persisted) return;
+        const targetId = persistedRowId ?? slideshow.id;
+
+        await slideshowsApi.update(targetId, persisted);
         markClean();
+        setSaveError((current) => (current ? '' : current));
+      } catch {
+        setSaveError('自动保存失败，请检查后端连接后重试。');
       }
     }, 30_000);
 
     return () => {
       if (autoSaveTimer.current) clearInterval(autoSaveTimer.current);
     };
-  }, [slideshow, isDirty, markClean, getPersistedDocument]);
+  }, [slideshow, persistedRowId, isDirty, markClean, getPersistedDocument]);
 
   const handleSave = async () => {
     if (!slideshow) return;
@@ -44,8 +53,14 @@ export function EditorLayout() {
     if (!persisted) {
       return;
     }
-    await slideshowsApi.update(slideshow.id, persisted);
-    markClean();
+    try {
+      const targetId = persistedRowId ?? slideshow.id;
+      await slideshowsApi.update(targetId, persisted);
+      markClean();
+      setSaveError('');
+    } catch {
+      setSaveError('保存失败，请稍后重试。');
+    }
   };
 
   if (!slideshow) {
@@ -91,12 +106,17 @@ export function EditorLayout() {
           {isDirty ? '保存' : '已保存'}
         </Button>
         <Button asChild size="sm">
-          <Link href={`/present/${slideshow.id}`} target="_blank">
+          <Link href={`/present/${persistedRowId ?? slideshow.id}`} target="_blank">
             <Play className="h-4 w-4 mr-1" />
             演示
           </Link>
         </Button>
       </header>
+      {saveError ? (
+        <div className="border-b bg-amber-50 px-4 py-2 text-xs text-amber-700">
+          {saveError}
+        </div>
+      ) : null}
 
       {/* Main area */}
       <div className="flex flex-1 overflow-hidden">

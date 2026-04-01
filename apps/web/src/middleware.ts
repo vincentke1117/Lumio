@@ -6,6 +6,7 @@ const protectedPaths = ['/dashboard', '/editor', '/generate'];
 const authPaths = ['/login', '/register'];
 const FALLBACK_SUPABASE_URL = 'http://localhost:54321';
 const FALLBACK_SUPABASE_ANON_KEY = 'lumio-dev-anon-key';
+const DEV_AUTH_COOKIE = 'lumio_dev_auth';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -33,7 +34,8 @@ export async function middleware(request: NextRequest) {
   );
 
   const { data: { session } } = await supabase.auth.getSession();
-  const isAuthenticated = !!session;
+  const hasDevAuth = process.env.NODE_ENV !== 'production' && request.cookies.get(DEV_AUTH_COOKIE)?.value === '1';
+  const isAuthenticated = !!session || hasDevAuth;
 
   const isProtected = protectedPaths.some((p) => pathname.startsWith(p));
   const isAuthPath = authPaths.some((p) => pathname.startsWith(p));

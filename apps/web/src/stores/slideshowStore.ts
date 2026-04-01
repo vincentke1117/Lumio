@@ -9,13 +9,14 @@ import { toEditorSlideshow, toPersistedDocument } from '@/lib/runtime/document';
 type EditorState = {
   slideshow: Slideshow | null;
   sourceDocument: PresentationDocument | null;
+  persistedRowId: string | null;
   currentSlideIndex: number;
   selectedElementId: string | null;
   isDirty: boolean;
 
   // Actions
-  setPresentationDocument: (document: PresentationDocument) => void;
-  setSlideshow: (s: Slideshow) => void;
+  setPresentationDocument: (document: PresentationDocument, persistedRowId?: string) => void;
+  setSlideshow: (s: Slideshow, persistedRowId?: string) => void;
   setCurrentSlide: (index: number) => void;
   setSelectedElement: (id: string | null) => void;
 
@@ -41,19 +42,29 @@ export const useEditorStore = create<EditorState>()(
     (set, get) => ({
       slideshow: null,
       sourceDocument: null,
+      persistedRowId: null,
       currentSlideIndex: 0,
       selectedElementId: null,
       isDirty: false,
 
-      setPresentationDocument: (sourceDocument) =>
+      setPresentationDocument: (sourceDocument, persistedRowId) => {
+        const slideshow = toEditorSlideshow(sourceDocument);
         set({
           sourceDocument,
-          slideshow: toEditorSlideshow(sourceDocument),
+          slideshow,
+          persistedRowId: persistedRowId ?? slideshow.id,
           currentSlideIndex: 0,
           selectedElementId: null,
           isDirty: false,
+        });
+      },
+      setSlideshow: (slideshow, persistedRowId) =>
+        set({
+          slideshow,
+          sourceDocument: slideshow,
+          persistedRowId: persistedRowId ?? slideshow.id,
+          isDirty: false,
         }),
-      setSlideshow: (slideshow) => set({ slideshow, sourceDocument: slideshow, isDirty: false }),
       setCurrentSlide: (currentSlideIndex) => set({ currentSlideIndex, selectedElementId: null }),
       setSelectedElement: (selectedElementId) => set({ selectedElementId }),
 

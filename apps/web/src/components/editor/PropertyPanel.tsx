@@ -145,6 +145,8 @@ export function PropertyPanel() {
                         updateElement(slide.id, selectedElement.id, {
                           component: event.target.value,
                           renderer: next?.renderer ?? selectedElement.renderer,
+                          // Reset params when switching component to avoid stale keys from previous component.
+                          params: {},
                         });
                       }}
                       className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
@@ -287,4 +289,3 @@ export function PropertyPanel() {
     </div>
   );
 }
-

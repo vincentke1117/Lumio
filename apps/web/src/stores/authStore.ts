@@ -5,6 +5,11 @@ import { createSupabaseBrowserClient } from '@/lib/supabase';
 import { authApi } from '@/lib/api';
 import type { User } from '@supabase/supabase-js';
 
+const DEV_TOKEN_PREFIX = 'dev-token';
+const DEV_TOKEN_STORAGE_KEY = 'lumio_dev_token';
+const DEV_USER_STORAGE_KEY = 'lumio_dev_user';
+const DEV_AUTH_COOKIE = 'lumio_dev_auth';
+
 type AuthState = {
   user: User | null;
   isAuthenticated: boolean;
@@ -21,6 +26,35 @@ type AuthState = {
 export const useAuthStore = create<AuthState>()((set) => {
   const supabase = createSupabaseBrowserClient();
 
+  function toDevUser(user: { id?: string; email?: string; name?: string }): User {
+    return {
+      id: user.id ?? 'dev-user-001',
+      email: user.email ?? 'admin@lumio.local',
+      user_metadata: { name: user.name ?? '' },
+    } as unknown as User;
+  }
+
+  function setDevAuth(token: string, user: { id?: string; email?: string; name?: string }) {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(DEV_TOKEN_STORAGE_KEY, token);
+      window.localStorage.setItem(DEV_USER_STORAGE_KEY, JSON.stringify(user));
+      document.cookie = `${DEV_AUTH_COOKIE}=1; Path=/; Max-Age=2592000; SameSite=Lax`;
+    }
+
+    set({
+      user: toDevUser(user),
+      isAuthenticated: true,
+    });
+  }
+
+  function clearDevAuth() {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(DEV_TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(DEV_USER_STORAGE_KEY);
+      document.cookie = `${DEV_AUTH_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+    }
+  }
+
   // Listen for auth state changes
   supabase.auth.onAuthStateChange((_event, session) => {
     set({
@@ -31,6 +65,15 @@ export const useAuthStore = create<AuthState>()((set) => {
 
   const signIn = async (email: string, password: string) => {
     const result = await authApi.login(email, password);
+    if (result.token.startsWith(DEV_TOKEN_PREFIX)) {
+      setDevAuth(result.token, {
+        id: result.user.id,
+        email: result.user.email,
+        name: result.user.name,
+      });
+      return;
+    }
+
     const { error } = await supabase.auth.setSession({
       access_token: result.token,
       refresh_token: result.refreshToken,
@@ -40,6 +83,15 @@ export const useAuthStore = create<AuthState>()((set) => {
 
   const signUp = async (email: string, password: string, name: string) => {
     const result = await authApi.register(email, password, name);
+    if (result.token.startsWith(DEV_TOKEN_PREFIX)) {
+      setDevAuth(result.token, {
+        id: result.user.id,
+        email: result.user.email,
+        name: result.user.name,
+      });
+      return;
+    }
+
     const { error } = await supabase.auth.setSession({
       access_token: result.token,
       refresh_token: result.refreshToken,
@@ -48,6 +100,7 @@ export const useAuthStore = create<AuthState>()((set) => {
   };
 
   const signOut = async () => {
+    clearDevAuth();
     await supabase.auth.signOut();
     set({ user: null, isAuthenticated: false });
   };
@@ -63,6 +116,19 @@ export const useAuthStore = create<AuthState>()((set) => {
     register: signUp,
     logout: signOut,
     _init: async () => {
+      if (typeof window !== 'undefined') {
+        const devToken = window.localStorage.getItem(DEV_TOKEN_STORAGE_KEY);
+        if (devToken?.startsWith(DEV_TOKEN_PREFIX)) {
+          const rawUser = window.localStorage.getItem(DEV_USER_STORAGE_KEY);
+          const parsedUser = rawUser ? (JSON.parse(rawUser) as { id?: string; email?: string; name?: string }) : {};
+          set({
+            user: toDevUser(parsedUser),
+            isAuthenticated: true,
+          });
+          return;
+        }
+      }
+
       const { data } = await supabase.auth.getSession();
       set({
         user: data.session?.user ?? null,

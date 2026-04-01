@@ -1,6 +1,7 @@
 import { createSupabaseBrowserClient } from '@/lib/supabase';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const DEV_TOKEN_STORAGE_KEY = 'lumio_dev_token';
 
 type RequestOptions = {
   method?: string;
@@ -10,7 +11,15 @@ type RequestOptions = {
 async function getAccessToken(): Promise<string | null> {
   const supabase = createSupabaseBrowserClient();
   const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
+  if (data.session?.access_token) {
+    return data.session.access_token;
+  }
+
+  if (typeof window !== 'undefined') {
+    return window.localStorage.getItem(DEV_TOKEN_STORAGE_KEY);
+  }
+
+  return null;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
