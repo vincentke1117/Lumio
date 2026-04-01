@@ -23,6 +23,8 @@ export function PropertyPanel() {
 
   const slide = slideshow.slides[currentSlideIndex];
   if (!slide) return null;
+  const transitionId = `slide-transition-${slide.id}`;
+  const layoutId = `slide-layout-${slide.id}`;
 
   const selectedElement = slide.elements.find((element: SlideElement) => element.id === selectedElementId);
   const selectedAnimation =
@@ -44,8 +46,12 @@ export function PropertyPanel() {
 
         <TabsContent value="slide" className="space-y-4">
           <div className="space-y-2">
-            <Label className="text-xs">过渡效果</Label>
+            <Label htmlFor={transitionId} className="text-xs">
+              过渡效果
+            </Label>
             <select
+              id={transitionId}
+              name="slideTransition"
               value={slide.transition}
               onChange={(event) => updateSlideSettings(slide.id, { transition: event.target.value as typeof slide.transition })}
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
@@ -59,8 +65,12 @@ export function PropertyPanel() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs">布局</Label>
+            <Label htmlFor={layoutId} className="text-xs">
+              布局
+            </Label>
             <select
+              id={layoutId}
+              name="slideLayout"
               value={slide.layout}
               onChange={(event) => updateSlideSettings(slide.id, { layout: event.target.value as typeof slide.layout })}
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
@@ -137,8 +147,12 @@ export function PropertyPanel() {
               {selectedElement.type === 'animation' && (
                 <>
                   <div className="space-y-2">
-                    <Label className="text-xs">组件</Label>
+                    <Label htmlFor={`animation-component-${selectedElement.id}`} className="text-xs">
+                      组件
+                    </Label>
                     <select
+                      id={`animation-component-${selectedElement.id}`}
+                      name={`animation-component-${selectedElement.id}`}
                       value={selectedElement.component}
                       onChange={(event) => {
                         const next = animationEntries.find((entry) => entry.name === event.target.value);
@@ -193,10 +207,15 @@ export function PropertyPanel() {
                         }
 
                         if (typeof value === 'boolean') {
+                          const checkboxId = `anim-param-${selectedElement.id}-${key}`;
                           return (
-                            <label key={key} className="flex items-center justify-between text-xs">
-                              <span>{key}</span>
+                            <div key={key} className="flex items-center justify-between text-xs">
+                              <Label htmlFor={checkboxId} className="text-[11px]">
+                                {key}
+                              </Label>
                               <input
+                                id={checkboxId}
+                                name={checkboxId}
                                 type="checkbox"
                                 checked={value}
                                 onChange={(event) =>
@@ -208,7 +227,7 @@ export function PropertyPanel() {
                                   })
                                 }
                               />
-                            </label>
+                            </div>
                           );
                         }
 
@@ -241,6 +260,8 @@ export function PropertyPanel() {
                         onChange={(event) => setNewParamKey(event.target.value)}
                       />
                       <select
+                        id={`new-param-type-${selectedElement.id}`}
+                        name={`new-param-type-${selectedElement.id}`}
                         value={newParamType}
                         onChange={(event) => setNewParamType(event.target.value as typeof newParamType)}
                         className="h-9 rounded-md border border-input bg-background px-2 text-sm"

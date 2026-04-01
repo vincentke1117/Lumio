@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Children, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { defaultRegistry } from '@lumio/animations';
 import type { PrimitiveValue, Scene, SceneBlock } from '@lumio/shared';
 import { cn } from '@/lib/utils';
@@ -148,13 +148,14 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
   }, [scene]);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-xl bg-slate-900/40 p-4 text-white shadow-2xl">
-      <div className={cn('relative h-full w-full content-start', getLayoutClass(scene.layout))}>
-        {scene.blocks.map((block) => {
+    <div className="relative h-full w-full overflow-auto rounded-xl bg-slate-900/40 p-3 text-white shadow-2xl md:overflow-hidden md:p-4">
+      <div className={cn('relative min-h-full w-full content-start', getLayoutClass(scene.layout))}>
+        {Children.toArray(scene.blocks.map((block, blockIndex) => {
           if (!runtime.visible.has(block.id)) {
             return null;
           }
 
+          const blockKey = `${block.id}-${blockIndex}`;
           const sharedProps = {
             className: cn(
               'rounded-lg border border-white/10 bg-black/20 backdrop-blur-sm',
@@ -169,7 +170,11 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
           switch (block.type) {
             case 'title':
               return (
-                <h1 {...sharedProps} key={block.id} className={cn(sharedProps.className, 'px-4 py-3 text-4xl font-bold')}>
+                <h1
+                  {...sharedProps}
+                  key={blockKey}
+                  className={cn(sharedProps.className, 'px-4 py-3 text-2xl font-bold md:text-4xl')}
+                >
                   {block.content}
                 </h1>
               );
@@ -177,13 +182,21 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
             case 'annotation':
             case 'callout':
               return (
-                <p {...sharedProps} key={block.id} className={cn(sharedProps.className, 'px-4 py-3 text-lg leading-relaxed')}>
+                <p
+                  {...sharedProps}
+                  key={blockKey}
+                  className={cn(sharedProps.className, 'px-4 py-3 text-base leading-relaxed md:text-lg')}
+                >
                   {block.content}
                 </p>
               );
             case 'bullets':
               return (
-                <ul {...sharedProps} key={block.id} className={cn(sharedProps.className, 'space-y-2 px-6 py-4 text-lg')}>
+                <ul
+                  {...sharedProps}
+                  key={blockKey}
+                  className={cn(sharedProps.className, 'space-y-2 px-6 py-4 text-base md:text-lg')}
+                >
                   {block.items.map((item, index) => (
                     <li key={`${block.id}-${index}`} className="list-disc">
                       {item}
@@ -193,7 +206,7 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               );
             case 'figure':
               return (
-                <figure {...sharedProps} key={block.id} className={cn(sharedProps.className, 'overflow-hidden p-2')}>
+                <figure {...sharedProps} key={blockKey} className={cn(sharedProps.className, 'overflow-hidden p-2')}>
                   {block.content.src ? (
                     <img
                       src={block.content.src}
@@ -208,20 +221,32 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               );
             case 'equation':
               return (
-                <pre {...sharedProps} key={block.id} className={cn(sharedProps.className, 'overflow-auto px-4 py-3 text-xl')}>
+                <pre
+                  {...sharedProps}
+                  key={blockKey}
+                  className={cn(sharedProps.className, 'overflow-auto px-4 py-3 text-lg md:text-xl')}
+                >
                   {block.latex}
                 </pre>
               );
             case 'code':
               return (
-                <pre {...sharedProps} key={block.id} className={cn(sharedProps.className, 'overflow-auto px-4 py-3 text-sm')}>
+                <pre
+                  {...sharedProps}
+                  key={blockKey}
+                  className={cn(sharedProps.className, 'overflow-auto px-4 py-3 text-xs md:text-sm')}
+                >
                   <code>{block.content}</code>
                 </pre>
               );
             case 'animation': {
               const AnimationComponent = defaultRegistry.resolve(block.component);
               return (
-                <div {...sharedProps} key={block.id} className={cn(sharedProps.className, 'min-h-[260px] p-3')}>
+                <div
+                  {...sharedProps}
+                  key={blockKey}
+                  className={cn(sharedProps.className, 'min-h-[180px] p-3 md:min-h-[260px]')}
+                >
                   {AnimationComponent ? (
                     <AnimationComponent params={resolveAnimationParams(block, runtime)} />
                   ) : (
@@ -236,14 +261,19 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               const label = <span className="mb-2 text-sm text-slate-300">{block.label}</span>;
               const baseClass = cn(sharedProps.className, 'flex flex-col px-3 py-2');
               const value = runtime.controls[block.valueKey];
+              const inputId = `control-${scene.id}-${block.id}`;
 
               if (block.controlType === 'slider') {
                 const fallback = typeof block.defaultValue === 'number' ? block.defaultValue : block.min ?? 0;
                 const sliderValue = coerceNumber(value, fallback);
                 return (
-                  <label {...sharedProps} key={block.id} className={baseClass}>
-                    {label}
+                  <div {...sharedProps} key={blockKey} className={baseClass}>
+                    <label htmlFor={inputId} className="mb-2 text-sm text-slate-300">
+                      {block.label}
+                    </label>
                     <input
+                      id={inputId}
+                      name={block.valueKey}
                       type="range"
                       min={block.min ?? 0}
                       max={block.max ?? 100}
@@ -254,14 +284,14 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
                       }}
                     />
                     <span className="mt-1 text-xs text-slate-400">{sliderValue}</span>
-                  </label>
+                  </div>
                 );
               }
 
               if (block.controlType === 'toggle') {
                 const toggleValue = coerceBoolean(value, Boolean(block.defaultValue));
                 return (
-                  <div {...sharedProps} key={block.id} className={baseClass}>
+                  <div {...sharedProps} key={blockKey} className={baseClass}>
                     {label}
                     <button
                       type="button"
@@ -278,7 +308,7 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               }
 
               return (
-                <div {...sharedProps} key={block.id} className={baseClass}>
+                <div {...sharedProps} key={blockKey} className={baseClass}>
                   {label}
                   <button
                     type="button"
@@ -295,7 +325,7 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               throw new Error(`Unsupported block type: ${JSON.stringify(exhaustive)}`);
             }
           }
-        })}
+        }))}
       </div>
 
       {scene.timeline.length > 0 && runtime.stepIndex < scene.timeline.length ? (

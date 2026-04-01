@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { Children, useCallback, useState } from 'react';
 import type { Api as RevealApi } from 'reveal.js';
 import type { SceneDeck } from '@lumio/shared';
 import { embeddedRevealConfig, presentationRevealConfig } from '@/lib/reveal-config';
@@ -34,8 +34,8 @@ export function SceneDeckView({ document, embedded = false, onSlideChange, onRea
         onReady={onReady}
         onSlideChange={handleSlideChange}
       >
-        {document.scenes.map((scene, index) => (
-          <section key={scene.id} data-transition={scene.transition ?? 'fade'}>
+        {Children.toArray(document.scenes.map((scene, index) => (
+          <section key={`${scene.id}-${index}`} data-transition={scene.transition ?? 'fade'}>
             <div
               className={cn(
                 'mx-auto h-full w-full px-4 py-4 md:px-6 md:py-6',
@@ -45,7 +45,7 @@ export function SceneDeckView({ document, embedded = false, onSlideChange, onRea
               <SceneInteractions scene={scene} active={index === activeSceneIndex} />
             </div>
           </section>
-        ))}
+        )))}
       </RevealWrapper>
     </div>
   );
