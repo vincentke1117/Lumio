@@ -171,8 +171,8 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
             case 'title':
               return (
                 <h1
-                  {...sharedProps}
                   key={blockKey}
+                  {...sharedProps}
                   className={cn(sharedProps.className, 'px-4 py-3 text-2xl font-bold md:text-4xl')}
                 >
                   {block.content}
@@ -183,8 +183,8 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
             case 'callout':
               return (
                 <p
-                  {...sharedProps}
                   key={blockKey}
+                  {...sharedProps}
                   className={cn(sharedProps.className, 'px-4 py-3 text-base leading-relaxed md:text-lg')}
                 >
                   {block.content}
@@ -193,8 +193,8 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
             case 'bullets':
               return (
                 <ul
-                  {...sharedProps}
                   key={blockKey}
+                  {...sharedProps}
                   className={cn(sharedProps.className, 'space-y-2 px-6 py-4 text-base md:text-lg')}
                 >
                   {block.items.map((item, index) => (
@@ -206,7 +206,7 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               );
             case 'figure':
               return (
-                <figure {...sharedProps} key={blockKey} className={cn(sharedProps.className, 'overflow-hidden p-2')}>
+                <figure key={blockKey} {...sharedProps} className={cn(sharedProps.className, 'overflow-hidden p-2')}>
                   {block.content.src ? (
                     <img
                       src={block.content.src}
@@ -222,8 +222,8 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
             case 'equation':
               return (
                 <pre
-                  {...sharedProps}
                   key={blockKey}
+                  {...sharedProps}
                   className={cn(sharedProps.className, 'overflow-auto px-4 py-3 text-lg md:text-xl')}
                 >
                   {block.latex}
@@ -232,8 +232,8 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
             case 'code':
               return (
                 <pre
-                  {...sharedProps}
                   key={blockKey}
+                  {...sharedProps}
                   className={cn(sharedProps.className, 'overflow-auto px-4 py-3 text-xs md:text-sm')}
                 >
                   <code>{block.content}</code>
@@ -243,8 +243,8 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               const AnimationComponent = defaultRegistry.resolve(block.component);
               return (
                 <div
-                  {...sharedProps}
                   key={blockKey}
+                  {...sharedProps}
                   className={cn(sharedProps.className, 'min-h-[180px] p-3 md:min-h-[260px]')}
                 >
                   {AnimationComponent ? (
@@ -267,7 +267,7 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
                 const fallback = typeof block.defaultValue === 'number' ? block.defaultValue : block.min ?? 0;
                 const sliderValue = coerceNumber(value, fallback);
                 return (
-                  <div {...sharedProps} key={blockKey} className={baseClass}>
+                  <div key={blockKey} {...sharedProps} className={baseClass}>
                     <label htmlFor={inputId} className="mb-2 text-sm text-slate-300">
                       {block.label}
                     </label>
@@ -291,7 +291,7 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               if (block.controlType === 'toggle') {
                 const toggleValue = coerceBoolean(value, Boolean(block.defaultValue));
                 return (
-                  <div {...sharedProps} key={blockKey} className={baseClass}>
+                  <div key={blockKey} {...sharedProps} className={baseClass}>
                     {label}
                     <button
                       type="button"
@@ -308,7 +308,7 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
               }
 
               return (
-                <div {...sharedProps} key={blockKey} className={baseClass}>
+                <div key={blockKey} {...sharedProps} className={baseClass}>
                   {label}
                   <button
                     type="button"
