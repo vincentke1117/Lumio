@@ -3,7 +3,14 @@
 import { create } from 'zustand';
 import { temporal } from 'zundo';
 import { produce } from 'immer';
-import type { PresentationDocument, Slideshow, Slide, SlideElement } from '@lumio/shared';
+import {
+  isSceneDeckDocument,
+  type PresentationDocument,
+  type Scene,
+  type Slide,
+  type SlideElement,
+  type Slideshow,
+} from '@lumio/shared';
 import { toEditorSlideshow, toPersistedDocument } from '@/lib/runtime/document';
 
 type EditorState = {
@@ -25,6 +32,7 @@ type EditorState = {
   removeSlide: (id: string) => void;
   reorderSlides: (fromIndex: number, toIndex: number) => void;
   updateSlideSettings: (id: string, settings: Partial<Omit<Slide, 'id' | 'elements'>>) => void;
+  updateCurrentScene: (updater: (scene: Scene) => Scene) => void;
 
   // Element actions
   addElement: (slideId: string, element: SlideElement) => void;
@@ -108,6 +116,38 @@ export const useEditorStore = create<EditorState>()(
               draft.isDirty = true;
             }
           })
+        ),
+
+      updateCurrentScene: (updater) =>
+        set(
+          produce((draft: EditorState) => {
+            if (!draft.sourceDocument || !isSceneDeckDocument(draft.sourceDocument)) {
+              return;
+            }
+
+            const currentScene = draft.sourceDocument.scenes[draft.currentSlideIndex];
+            if (!currentScene) {
+              return;
+            }
+
+            draft.sourceDocument.scenes[draft.currentSlideIndex] = updater(currentScene);
+            draft.slideshow = toEditorSlideshow(draft.sourceDocument);
+
+            if (draft.currentSlideIndex >= draft.slideshow.slides.length) {
+              draft.currentSlideIndex = Math.max(0, draft.slideshow.slides.length - 1);
+            }
+
+            const selectedId = draft.selectedElementId;
+            if (selectedId) {
+              const currentSlide = draft.slideshow.slides[draft.currentSlideIndex];
+              const exists = currentSlide?.elements.some((element) => element.id === selectedId);
+              if (!exists) {
+                draft.selectedElementId = null;
+              }
+            }
+
+            draft.isDirty = true;
+          }),
         ),
 
       addElement: (slideId, element) =>

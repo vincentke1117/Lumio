@@ -269,7 +269,11 @@ export function SceneInteractions({ scene, active = true }: SceneInteractionsPro
                   className={cn(sharedProps.className, 'min-h-[180px] p-3 md:min-h-[260px]')}
                 >
                   {AnimationComponent ? (
-                    <AnimationComponent params={resolveAnimationParams(block, runtime)} />
+                    <div className="h-full w-full overflow-hidden rounded-md">
+                      <div className="h-full w-full [&_canvas]:h-full [&_canvas]:w-full [&_svg]:h-full [&_svg]:w-full">
+                        <AnimationComponent params={resolveAnimationParams(block, runtime)} />
+                      </div>
+                    </div>
                   ) : (
                     <div className="rounded bg-black/40 p-4 text-sm text-slate-200">
                       动画组件未注册: {block.component}

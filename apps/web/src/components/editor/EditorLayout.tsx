@@ -7,11 +7,14 @@ import { SlideList } from './SlideList';
 import { LayerPanel } from './LayerPanel';
 import { RevealPreview } from './RevealPreview';
 import { PropertyPanel } from './PropertyPanel';
+import { SceneRuntimePanel } from './SceneRuntimePanel';
 import { SpeakerNotes } from './SpeakerNotes';
 import { Button } from '@/components/ui/button';
-import { Save, Play, ArrowLeft, Undo2, Redo2 } from 'lucide-react';
+import { Save, Play, ArrowLeft, Undo2, Redo2, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useStore } from 'zustand';
+import { exportPresentationDocument } from '@/lib/exporter';
+import { downloadExport } from '@/lib/exporter/downloader';
 
 export function EditorLayout() {
   const { slideshow, persistedRowId, isDirty, markClean, currentSlideIndex, setCurrentSlide, getPersistedDocument } =
@@ -19,6 +22,8 @@ export function EditorLayout() {
   const { undo, redo, pastStates, futureStates } = useStore(useEditorStore.temporal);
   const autoSaveTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const [saveError, setSaveError] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState('');
 
   // Auto-save every 30 seconds
   useEffect(() => {
@@ -60,6 +65,31 @@ export function EditorLayout() {
       setSaveError('');
     } catch {
       setSaveError('保存失败，请稍后重试。');
+    }
+  };
+
+  const handleExport = async () => {
+    const persisted = getPersistedDocument();
+    if (!persisted) {
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const result = await exportPresentationDocument(persisted, {
+        format: 'html',
+        includeAnimations: true,
+        offlineMode: 'cdn',
+      });
+      downloadExport(result);
+      setExportMessage(`已导出：${result.filename}`);
+    } catch {
+      setExportMessage('导出失败，请稍后重试。');
+    } finally {
+      setExporting(false);
+      setTimeout(() => {
+        setExportMessage('');
+      }, 4000);
     }
   };
 
@@ -105,6 +135,10 @@ export function EditorLayout() {
           <Save className="h-4 w-4 mr-1" />
           {isDirty ? '保存' : '已保存'}
         </Button>
+        <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting}>
+          <Download className="h-4 w-4 mr-1" />
+          {exporting ? '导出中...' : '导出 HTML'}
+        </Button>
         <Button asChild size="sm">
           <Link href={`/present/${persistedRowId ?? slideshow.id}`} target="_blank">
             <Play className="h-4 w-4 mr-1" />
@@ -115,6 +149,11 @@ export function EditorLayout() {
       {saveError ? (
         <div className="border-b bg-amber-50 px-4 py-2 text-xs text-amber-700">
           {saveError}
+        </div>
+      ) : null}
+      {exportMessage ? (
+        <div className="border-b bg-sky-50 px-4 py-2 text-xs text-sky-700">
+          {exportMessage}
         </div>
       ) : null}
 
@@ -146,9 +185,16 @@ export function EditorLayout() {
           </div>
         </div>
 
-        {/* Right: Property panel */}
-        <div className="w-64 shrink-0 bg-white border-l overflow-y-auto">
-          <PropertyPanel />
+        {/* Right: Property + scene runtime panel */}
+        <div className="w-80 shrink-0 bg-white border-l flex flex-col">
+          <div className="h-[45%] border-b overflow-y-auto">
+            <div className="border-b bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">元素属性</div>
+            <PropertyPanel />
+          </div>
+          <div className="h-[55%] overflow-y-auto">
+            <div className="border-b bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">教学编排</div>
+            <SceneRuntimePanel />
+          </div>
         </div>
       </div>
     </div>

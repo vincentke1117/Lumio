@@ -1,7 +1,16 @@
 // apps/web/src/lib/exporter/index.ts
-import type { Slideshow } from '@lumio/shared';
+import type { PresentationDocument, Slideshow } from '@lumio/shared';
+import { isLegacySlideshowDocument } from '@lumio/shared';
+import { toEditorSlideshow } from '@/lib/runtime/document';
 import type { ExportOptions, ExportResult } from './types';
 import { generateHtml } from './html-generator';
+
+function toLegacySlideshow(document: PresentationDocument | Slideshow): Slideshow {
+  if (isLegacySlideshowDocument(document)) {
+    return document;
+  }
+  return toEditorSlideshow(document);
+}
 
 export async function exportSlideshow(
   slideshow: Slideshow,
@@ -12,6 +21,13 @@ export async function exportSlideshow(
   }
 
   throw new Error(`Unsupported format: ${options.format}`);
+}
+
+export async function exportPresentationDocument(
+  document: PresentationDocument | Slideshow,
+  options: ExportOptions,
+): Promise<ExportResult> {
+  return exportSlideshow(toLegacySlideshow(document), options);
 }
 
 async function exportAsHtml(
