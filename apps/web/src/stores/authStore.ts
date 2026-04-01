@@ -47,6 +47,28 @@ export const useAuthStore = create<AuthState>()((set) => {
     });
   }
 
+  function readDevAuthFromStorage(): { id?: string; email?: string; name?: string } | null {
+    if (typeof window === 'undefined') {
+      return null;
+    }
+
+    const devToken = window.localStorage.getItem(DEV_TOKEN_STORAGE_KEY);
+    if (!devToken?.startsWith(DEV_TOKEN_PREFIX)) {
+      return null;
+    }
+
+    const rawUser = window.localStorage.getItem(DEV_USER_STORAGE_KEY);
+    if (!rawUser) {
+      return {};
+    }
+
+    try {
+      return JSON.parse(rawUser) as { id?: string; email?: string; name?: string };
+    } catch {
+      return {};
+    }
+  }
+
   function clearDevAuth() {
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(DEV_TOKEN_STORAGE_KEY);
@@ -57,6 +79,17 @@ export const useAuthStore = create<AuthState>()((set) => {
 
   // Listen for auth state changes
   supabase.auth.onAuthStateChange((_event, session) => {
+    if (!session?.user) {
+      const devUser = readDevAuthFromStorage();
+      if (devUser) {
+        set({
+          user: toDevUser(devUser),
+          isAuthenticated: true,
+        });
+        return;
+      }
+    }
+
     set({
       user: session?.user ?? null,
       isAuthenticated: !!session?.user,
@@ -116,17 +149,13 @@ export const useAuthStore = create<AuthState>()((set) => {
     register: signUp,
     logout: signOut,
     _init: async () => {
-      if (typeof window !== 'undefined') {
-        const devToken = window.localStorage.getItem(DEV_TOKEN_STORAGE_KEY);
-        if (devToken?.startsWith(DEV_TOKEN_PREFIX)) {
-          const rawUser = window.localStorage.getItem(DEV_USER_STORAGE_KEY);
-          const parsedUser = rawUser ? (JSON.parse(rawUser) as { id?: string; email?: string; name?: string }) : {};
-          set({
-            user: toDevUser(parsedUser),
-            isAuthenticated: true,
-          });
-          return;
-        }
+      const devUser = readDevAuthFromStorage();
+      if (devUser) {
+        set({
+          user: toDevUser(devUser),
+          isAuthenticated: true,
+        });
+        return;
       }
 
       const { data } = await supabase.auth.getSession();

@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Sparkles, Plus, BookOpen, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { getAdminExampleDocuments, isAdminUserEmail } from '@/lib/admin-examples';
+import { extractPresentationDocument } from '@/lib/runtime/document';
+import { isSceneDeckDocument, type PresentationDocument } from '@lumio/shared';
 
 type SlideshowSummary = {
   id: string;
@@ -16,6 +18,47 @@ type SlideshowSummary = {
   grade: string;
   updatedAt: string;
 };
+
+function signatureOfSummary(item: SlideshowSummary): string {
+  return `${item.title}::${item.subject}::${item.grade}`;
+}
+
+function signatureOfExample(meta: { title: string; subject: string; grade: string }): string {
+  return `${meta.title}::${meta.subject}::${meta.grade}`;
+}
+
+function dedupeSeededExamples(
+  rows: SlideshowSummary[],
+  seededSignatures: Set<string>,
+): SlideshowSummary[] {
+  const seen = new Set<string>();
+  const result: SlideshowSummary[] = [];
+
+  for (const row of rows) {
+    const signature = signatureOfSummary(row);
+    if (seededSignatures.has(signature)) {
+      if (seen.has(signature)) {
+        continue;
+      }
+      seen.add(signature);
+    }
+    result.push(row);
+  }
+
+  return result;
+}
+
+function isExampleDocumentUpToDate(document: PresentationDocument, expectedId: string): boolean {
+  if (!isSceneDeckDocument(document)) {
+    return false;
+  }
+
+  if (document.id !== expectedId) {
+    return false;
+  }
+
+  return document.scenes.some((scene) => scene.timeline.length > 0);
+}
 
 export default function DashboardPage() {
   const user = useAuthStore((state) => state.user);
@@ -27,18 +70,89 @@ export default function DashboardPage() {
   const load = useCallback(async () => {
     try {
       const data = await slideshowsApi.list();
+      const isAdmin = isAdminUserEmail(user?.email);
+      const examples = getAdminExampleDocuments();
+      const exampleSignatures = new Set(
+        examples.map((example) =>
+          signatureOfExample({
+            title: example.meta.title,
+            subject: example.meta.subject,
+            grade: example.meta.grade,
+          }),
+        ),
+      );
+      const dedupedData = isAdmin ? dedupeSeededExamples(data, exampleSignatures) : data;
 
-      if (data.length === 0 && isAdminUserEmail(user?.email)) {
+      if (isAdmin) {
+        const existingSignatures = new Set(dedupedData.map((row) => signatureOfSummary(row)));
+        const missingExamples = examples.filter((example) => {
+          const signature = signatureOfExample({
+            title: example.meta.title,
+            subject: example.meta.subject,
+            grade: example.meta.grade,
+          });
+          return !existingSignatures.has(signature);
+        });
+
+        if (missingExamples.length > 0) {
+          setSeedingExamples(true);
+          for (const example of missingExamples) {
+            await slideshowsApi.create(example);
+          }
+
+          const seeded = await slideshowsApi.list();
+          setSlideshows(dedupeSeededExamples(seeded, exampleSignatures));
+          return;
+        }
+
+        const exampleBySignature = new Map(
+          examples.map((example) => [
+            signatureOfExample({
+              title: example.meta.title,
+              subject: example.meta.subject,
+              grade: example.meta.grade,
+            }),
+            example,
+          ]),
+        );
+
+        let upgradedAny = false;
+        for (const row of dedupedData) {
+          const signature = signatureOfSummary(row);
+          const expectedExample = exampleBySignature.get(signature);
+          if (!expectedExample) {
+            continue;
+          }
+
+          try {
+            const payload = await slideshowsApi.get(row.id);
+            const document = extractPresentationDocument(payload);
+            if (!isExampleDocumentUpToDate(document, expectedExample.id)) {
+              await slideshowsApi.update(row.id, expectedExample);
+              upgradedAny = true;
+            }
+          } catch {
+            // Ignore a single broken row to keep dashboard list available.
+          }
+        }
+
+        if (upgradedAny) {
+          const refreshed = await slideshowsApi.list();
+          setSlideshows(dedupeSeededExamples(refreshed, exampleSignatures));
+          return;
+        }
+      }
+
+      if (data.length === 0 && isAdmin) {
         setSeedingExamples(true);
-        const examples = getAdminExampleDocuments();
         for (const example of examples) {
           await slideshowsApi.create(example);
         }
 
         const seeded = await slideshowsApi.list();
-        setSlideshows(seeded);
+        setSlideshows(dedupeSeededExamples(seeded, exampleSignatures));
       } else {
-        setSlideshows(data);
+        setSlideshows(dedupedData);
       }
     } catch {
       // ignore

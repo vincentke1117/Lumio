@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useAuthStore } from '@/stores/authStore';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
@@ -7,8 +8,14 @@ import Link from 'next/link';
 import { LayoutDashboard, Sparkles, LogOut, BookOpen } from 'lucide-react';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, logout } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+  const initAuth = useAuthStore((state) => state._init);
   const router = useRouter();
+
+  useEffect(() => {
+    void initAuth();
+  }, [initAuth]);
 
   const handleLogout = async () => {
     await logout();
