@@ -2,19 +2,21 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Slideshow } from '@lumio/shared';
+import type { PresentationDocument, Slideshow } from '@lumio/shared';
 import { PresentationView } from '@/components/presentation/PresentationView';
 import type { Api as RevealApi } from 'reveal.js';
 import { Loader2 } from 'lucide-react';
 
 interface RevealPreviewProps {
   slideshow: Slideshow | null;
+  document?: PresentationDocument | null;
   currentSlideIndex: number;
   onSlideClick?: (index: number) => void;
 }
 
 export function RevealPreview({
   slideshow,
+  document,
   currentSlideIndex,
   onSlideClick,
 }: RevealPreviewProps) {
@@ -54,7 +56,8 @@ export function RevealPreview({
   return (
     <div className="h-full w-full bg-gray-900 rounded-lg overflow-hidden" role="region">
       <PresentationView
-        slideshow={slideshow}
+        document={document ?? undefined}
+        slideshow={document ? undefined : slideshow}
         embedded
         onReady={handleReady}
         onSlideChange={handleSlideChange}

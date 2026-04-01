@@ -1,63 +1,79 @@
 'use client';
 
-import { useEditorStore } from '@/stores/slideshowStore';
+import { useMemo, useState } from 'react';
+import { defaultRegistry } from '@lumio/animations';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useEditorStore } from '@/stores/slideshowStore';
 import type { SlideElement } from '@lumio/shared';
 
 const TRANSITIONS = ['fade', 'slide-left', 'slide-right', 'zoom', 'none'] as const;
-const LAYOUTS = ['full', 'two-column', 'title-content', 'blank'] as const;
+const LAYOUTS = ['full', 'split-left', 'split-right', 'two-column', 'title'] as const;
 
 export function PropertyPanel() {
-  const { slideshow, currentSlideIndex, selectedElementId, updateElement, updateSlideSettings } =
-    useEditorStore();
+  const [newParamKey, setNewParamKey] = useState('');
+  const [newParamType, setNewParamType] = useState<'number' | 'string' | 'boolean'>('number');
+  const { slideshow, currentSlideIndex, selectedElementId, updateElement, updateSlideSettings } = useEditorStore();
+
+  const animationEntries = useMemo(() => defaultRegistry.list(), []);
 
   if (!slideshow) return null;
 
   const slide = slideshow.slides[currentSlideIndex];
-  const selectedElement = slide?.elements.find((e: SlideElement) => e.id === selectedElementId);
+  if (!slide) return null;
+
+  const selectedElement = slide.elements.find((element: SlideElement) => element.id === selectedElementId);
+  const selectedAnimation =
+    selectedElement?.type === 'animation'
+      ? animationEntries.find((entry) => entry.name === selectedElement.component)
+      : null;
 
   return (
     <div className="p-4">
       <Tabs defaultValue={selectedElement ? 'element' : 'slide'}>
-        <TabsList className="w-full mb-4">
-          <TabsTrigger value="slide" className="flex-1">幻灯片</TabsTrigger>
+        <TabsList className="mb-4 w-full">
+          <TabsTrigger value="slide" className="flex-1">
+            幻灯片
+          </TabsTrigger>
           <TabsTrigger value="element" className="flex-1" disabled={!selectedElement}>
             元素
           </TabsTrigger>
         </TabsList>
 
-        {/* Slide settings */}
         <TabsContent value="slide" className="space-y-4">
           <div className="space-y-2">
             <Label className="text-xs">过渡效果</Label>
             <select
-              value={slide?.transition}
-              onChange={(e) => updateSlideSettings(slide.id, { transition: e.target.value as typeof slide.transition })}
+              value={slide.transition}
+              onChange={(event) => updateSlideSettings(slide.id, { transition: event.target.value as typeof slide.transition })}
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
             >
-              {TRANSITIONS.map((t) => (
-                <option key={t} value={t}>{t}</option>
+              {TRANSITIONS.map((transition) => (
+                <option key={transition} value={transition}>
+                  {transition}
+                </option>
               ))}
             </select>
           </div>
+
           <div className="space-y-2">
             <Label className="text-xs">布局</Label>
             <select
-              value={slide?.layout}
-              onChange={(e) => updateSlideSettings(slide.id, { layout: e.target.value as typeof slide.layout })}
+              value={slide.layout}
+              onChange={(event) => updateSlideSettings(slide.id, { layout: event.target.value as typeof slide.layout })}
               className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
             >
-              {LAYOUTS.map((l) => (
-                <option key={l} value={l}>{l}</option>
+              {LAYOUTS.map((layout) => (
+                <option key={layout} value={layout}>
+                  {layout}
+                </option>
               ))}
             </select>
           </div>
         </TabsContent>
 
-        {/* Element settings */}
         <TabsContent value="element" className="space-y-4">
           {selectedElement ? (
             <>
@@ -71,22 +87,24 @@ export function PropertyPanel() {
                   <div className="space-y-2">
                     <Label className="text-xs">内容</Label>
                     <Input
-                      value={selectedElement.content as string}
-                      onChange={(e) =>
-                        updateElement(slide.id, selectedElement.id, { content: e.target.value })
-                      }
+                      value={selectedElement.content}
+                      onChange={(event) => updateElement(slide.id, selectedElement.id, { content: event.target.value })}
                     />
                   </div>
+
                   <div className="space-y-2">
                     <Label className="text-xs">字号</Label>
                     <Slider
                       min={12}
                       max={72}
                       step={2}
-                      value={[(selectedElement.style as Record<string, number>).fontSize ?? 16]}
-                      onValueChange={([v]) =>
+                      value={[typeof selectedElement.style.fontSize === 'number' ? selectedElement.style.fontSize : 16]}
+                      onValueChange={([value]) =>
                         updateElement(slide.id, selectedElement.id, {
-                          style: { ...(selectedElement.style as object), fontSize: v },
+                          style: {
+                            ...selectedElement.style,
+                            fontSize: value,
+                          },
                         })
                       }
                     />
@@ -94,19 +112,179 @@ export function PropertyPanel() {
                 </>
               )}
 
+              {selectedElement.type === 'image' && (
+                <>
+                  <div className="space-y-2">
+                    <Label className="text-xs">图片地址</Label>
+                    <Input
+                      value={selectedElement.src}
+                      placeholder="https://..."
+                      onChange={(event) => updateElement(slide.id, selectedElement.id, { src: event.target.value })}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs">替代文本</Label>
+                    <Input
+                      value={selectedElement.alt}
+                      placeholder="图片说明"
+                      onChange={(event) => updateElement(slide.id, selectedElement.id, { alt: event.target.value })}
+                    />
+                  </div>
+                </>
+              )}
+
               {selectedElement.type === 'animation' && (
-                <div className="space-y-2">
-                  <Label className="text-xs">组件</Label>
-                  <p className="text-sm font-medium">{selectedElement.component as string}</p>
-                  <p className="text-xs text-muted-foreground">动画参数配置（开发中）</p>
-                </div>
+                <>
+                  <div className="space-y-2">
+                    <Label className="text-xs">组件</Label>
+                    <select
+                      value={selectedElement.component}
+                      onChange={(event) => {
+                        const next = animationEntries.find((entry) => entry.name === event.target.value);
+                        updateElement(slide.id, selectedElement.id, {
+                          component: event.target.value,
+                          renderer: next?.renderer ?? selectedElement.renderer,
+                        });
+                      }}
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm"
+                    >
+                      {animationEntries.map((entry) => (
+                        <option key={entry.name} value={entry.name}>
+                          {entry.name} ({entry.subject})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs">渲染器</Label>
+                    <Input value={selectedElement.renderer} readOnly />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs">参数</Label>
+                    <div className="space-y-2 rounded-md border p-2">
+                      {Object.entries(selectedElement.params).length === 0 ? (
+                        <p className="text-xs text-muted-foreground">暂无参数，可在下方新增。</p>
+                      ) : null}
+
+                      {Object.entries(selectedElement.params).map(([key, value]) => {
+                        if (typeof value === 'number') {
+                          return (
+                            <div key={key} className="space-y-1">
+                              <Label className="text-[11px]">{key}</Label>
+                              <Input
+                                type="number"
+                                value={value}
+                                onChange={(event) =>
+                                  updateElement(slide.id, selectedElement.id, {
+                                    params: {
+                                      ...selectedElement.params,
+                                      [key]: Number(event.target.value),
+                                    },
+                                  })
+                                }
+                              />
+                            </div>
+                          );
+                        }
+
+                        if (typeof value === 'boolean') {
+                          return (
+                            <label key={key} className="flex items-center justify-between text-xs">
+                              <span>{key}</span>
+                              <input
+                                type="checkbox"
+                                checked={value}
+                                onChange={(event) =>
+                                  updateElement(slide.id, selectedElement.id, {
+                                    params: {
+                                      ...selectedElement.params,
+                                      [key]: event.target.checked,
+                                    },
+                                  })
+                                }
+                              />
+                            </label>
+                          );
+                        }
+
+                        return (
+                          <div key={key} className="space-y-1">
+                            <Label className="text-[11px]">{key}</Label>
+                            <Input
+                              value={String(value)}
+                              onChange={(event) =>
+                                updateElement(slide.id, selectedElement.id, {
+                                  params: {
+                                    ...selectedElement.params,
+                                    [key]: event.target.value,
+                                  },
+                                })
+                              }
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="text-xs">新增参数</Label>
+                    <div className="grid grid-cols-[1fr_auto] gap-2">
+                      <Input
+                        placeholder="参数名，例如 speed"
+                        value={newParamKey}
+                        onChange={(event) => setNewParamKey(event.target.value)}
+                      />
+                      <select
+                        value={newParamType}
+                        onChange={(event) => setNewParamType(event.target.value as typeof newParamType)}
+                        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                      >
+                        <option value="number">number</option>
+                        <option value="string">string</option>
+                        <option value="boolean">boolean</option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="w-full rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground hover:bg-muted"
+                      onClick={() => {
+                        const key = newParamKey.trim();
+                        if (!key) return;
+
+                        const value = newParamType === 'number' ? 0 : newParamType === 'boolean' ? false : '';
+                        updateElement(slide.id, selectedElement.id, {
+                          params: {
+                            ...selectedElement.params,
+                            [key]: value,
+                          },
+                        });
+                        setNewParamKey('');
+                      }}
+                    >
+                      添加参数
+                    </button>
+                  </div>
+
+                  {selectedAnimation ? (
+                    <div className="rounded-md bg-muted p-2 text-xs text-muted-foreground">
+                      <p className="font-medium text-foreground">{selectedAnimation.name}</p>
+                      <p>{selectedAnimation.description}</p>
+                    </div>
+                  ) : null}
+                </>
               )}
             </>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">点击元素进行编辑</p>
+            <p className="py-4 text-center text-sm text-muted-foreground">在左侧图层中选择元素进行编辑</p>
           )}
         </TabsContent>
       </Tabs>
     </div>
   );
 }
+

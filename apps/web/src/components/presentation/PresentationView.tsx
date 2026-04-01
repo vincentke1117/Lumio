@@ -1,7 +1,7 @@
 // apps/web/src/components/presentation/PresentationView.tsx
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Api as RevealApi } from 'reveal.js';
 import {
   isLegacySlideshowDocument,
@@ -48,6 +48,12 @@ export function PresentationView({
 
   const legacy = isLegacySlideshowDocument(resolvedDocument) ? resolvedDocument : (resolvedDocument as Slideshow);
   const config = embedded ? embeddedRevealConfig : presentationRevealConfig;
+  const handleLegacySlideChange = useCallback(
+    (indices: { indexh: number; indexv: number }) => {
+      onSlideChange?.(indices.indexh);
+    },
+    [onSlideChange],
+  );
 
   const slidesMarkup = useMemo(() => convertToRevealMarkup(legacy), [legacy]);
 
@@ -57,11 +63,11 @@ export function PresentationView({
         className="h-full"
         config={config}
         onReady={onReady}
-        onSlideChange={(e) => onSlideChange?.(e.indexh)}
+        onSlideChange={handleLegacySlideChange}
       >
         <div dangerouslySetInnerHTML={{ __html: slidesMarkup }} />
       </RevealWrapper>
-      <AnimationPortals />
+      <AnimationPortals refreshToken={slidesMarkup} />
     </>
   );
 }

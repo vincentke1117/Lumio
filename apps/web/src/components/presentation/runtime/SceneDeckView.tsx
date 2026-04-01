@@ -38,8 +38,8 @@ export function SceneDeckView({ document, embedded = false, onSlideChange, onRea
           <section key={scene.id} data-transition={scene.transition ?? 'fade'}>
             <div
               className={cn(
-                'mx-auto h-[100dvh] w-full max-w-[1280px] px-6 py-6',
-                embedded && 'h-full max-w-none p-4',
+                'mx-auto h-full w-full px-4 py-4 md:px-6 md:py-6',
+                embedded && 'max-w-none p-3',
               )}
             >
               <SceneInteractions scene={scene} active={index === activeSceneIndex} />
@@ -50,4 +50,3 @@ export function SceneDeckView({ document, embedded = false, onSlideChange, onRea
     </div>
   );
 }
-

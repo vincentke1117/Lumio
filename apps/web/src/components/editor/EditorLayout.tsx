@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useEditorStore } from '@/stores/slideshowStore';
 import { slideshowsApi } from '@/lib/api';
 import { SlideList } from './SlideList';
+import { LayerPanel } from './LayerPanel';
 import { RevealPreview } from './RevealPreview';
 import { PropertyPanel } from './PropertyPanel';
 import { SpeakerNotes } from './SpeakerNotes';
@@ -50,6 +51,8 @@ export function EditorLayout() {
   if (!slideshow) {
     return <div className="flex-1 flex items-center justify-center text-muted-foreground">加载中...</div>;
   }
+
+  const previewDocument = getPersistedDocument();
 
   return (
     <div className="flex flex-col h-screen bg-gray-100">
@@ -98,8 +101,13 @@ export function EditorLayout() {
       {/* Main area */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left: Slide list */}
-        <div className="w-48 shrink-0 bg-white border-r overflow-y-auto">
-          <SlideList />
+        <div className="w-72 shrink-0 bg-white border-r overflow-hidden flex flex-col">
+          <div className="h-[45%] min-h-[220px] border-b overflow-y-auto">
+            <SlideList />
+          </div>
+          <div className="h-[55%] overflow-y-auto">
+            <LayerPanel />
+          </div>
         </div>
 
         {/* Center: Canvas */}
@@ -107,6 +115,7 @@ export function EditorLayout() {
           <div className="flex-1 overflow-hidden p-6">
             <RevealPreview
               slideshow={slideshow}
+              document={previewDocument}
               currentSlideIndex={currentSlideIndex}
               onSlideClick={setCurrentSlide}
             />

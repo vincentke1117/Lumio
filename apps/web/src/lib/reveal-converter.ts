@@ -42,10 +42,14 @@ function convertElementToMarkup(element: SlideElement): string {
       return `<img src="${escapeHtml(element.src)}" alt="${escapeHtml(element.alt || '')}" />`;
 
     case 'animation':
+      const encodedParams = encodeURIComponent(JSON.stringify(element.params));
       return `<div
+        class="lumio-animation-slot"
         data-animation-id="${element.id}"
         data-component="${element.component}"
-        data-params='${JSON.stringify(element.params)}'
+        data-interactive="${element.interactive ? 'true' : 'false'}"
+        data-params="${encodedParams}"
+        style="width: 100%; min-height: 320px; aspect-ratio: 16 / 9;"
       ></div>`;
 
     case 'formula':

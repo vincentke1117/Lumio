@@ -29,6 +29,7 @@ type EditorState = {
   addElement: (slideId: string, element: SlideElement) => void;
   removeElement: (slideId: string, elementId: string) => void;
   updateElement: (slideId: string, elementId: string, updates: Partial<SlideElement>) => void;
+  moveElementLayer: (slideId: string, elementId: string, direction: 'up' | 'down') => void;
 
   // Persistence
   getPersistedDocument: () => PresentationDocument | null;
@@ -127,6 +128,24 @@ export const useEditorStore = create<EditorState>()(
               Object.assign(element, updates);
               draft.isDirty = true;
             }
+          })
+        ),
+
+      moveElementLayer: (slideId, elementId, direction) =>
+        set(
+          produce((draft: EditorState) => {
+            const slide = draft.slideshow?.slides.find((s) => s.id === slideId);
+            if (!slide) return;
+
+            const index = slide.elements.findIndex((element) => element.id === elementId);
+            if (index < 0) return;
+
+            const target = direction === 'up' ? index + 1 : index - 1;
+            if (target < 0 || target >= slide.elements.length) return;
+
+            const [element] = slide.elements.splice(index, 1);
+            slide.elements.splice(target, 0, element);
+            draft.isDirty = true;
           })
         ),
 
